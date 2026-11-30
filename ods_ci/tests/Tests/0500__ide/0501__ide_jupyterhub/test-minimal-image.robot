@@ -70,20 +70,8 @@ Can Launch Python3 Smoke Test Notebook
     Open With JupyterLab Menu    Run    Run All Cells
     Wait Until JupyterLab Code Cell Is Not Active    timeout=300
     JupyterLab Code Cell Error Output Should Not Be Visible
-    Scroll At The End Of The Notebook    # Just the screenshot can catch the actual value eventually
-
-    # Check the final value in the last output cell
-    ${last_result_element} =    Set Variable    (//div[contains(@class,"jp-OutputArea-output")])[last()]
-    ${expected_value} =    Set Variable
-    ...    [0.40201256371442895, 0.8875, 0.846875, 0.875, 0.896875, np.float64(0.9116818405511811)]
-
-    # Let's give some time to render properly.
-    Wait Until Page Contains    ${expected_value}    timeout=10s
-
-    # Get the text of the last output cell
-    ${output} =   Get Text    ${last_result_element}
-    Should Not Match    ${output}    ERROR*
-    Should Be Equal As Strings    ${output}    ${expected_value}
+    Scroll At The End Of The Notebook
+    Wait Until Keyword Succeeds    10s    500ms    Final Notebook Scores Should Match
 
 Verify Jupyterlab Server Pods Are Spawned In A Custom Namespace
     [Documentation]    Verifies that jupyterlab server pods are spawned in a custom namespace (${NOTEBOOKS_NAMESPACE})
@@ -91,3 +79,20 @@ Verify Jupyterlab Server Pods Are Spawned In A Custom Namespace
     ${pod_name} =    Get User Notebook Pod Name    ${TEST_USER.USERNAME}
     Verify Operator Pod Status    namespace=${NOTEBOOKS_NAMESPACE}    label_selector=statefulset.kubernetes.io/pod-name=${pod_name}
     ...    expected_status=Running
+
+
+*** Keywords ***
+Final Notebook Scores Should Match
+    [Documentation]    Checks the final output numerically so float display differences do not fail the smoke test.
+    ${output} =    Get Text    (//div[contains(@class,"jp-OutputArea-output")])[last()]
+    # NumPy scalars may be displayed as np.float64(number) instead of plain numbers.
+    ${normalized} =    Evaluate    re.sub(r"np[.]float64[(]([^()]+)[)]", lambda match: match[1], $output)    modules=re
+    ${scores} =    Evaluate    ast.literal_eval($normalized)    modules=ast
+    ${expected} =    Evaluate    [0.40201256371442895, 0.8875, 0.846875, 0.875, 0.896875, 0.9116818405511811]
+    Should Be True    isinstance($scores, list)    Expected a list of scores, got: ${output}
+    Length Should Be    ${scores}    6
+    FOR    ${actual}    ${target}    IN ZIP    ${scores}    ${expected}
+        ${matches} =    Evaluate    type($actual) in (int, float) and math.isclose($actual, $target, abs_tol=1e-12, rel_tol=0)
+        ...    modules=math
+        Should Be True    ${matches}    Expected score ${target} within 1e-12, got ${actual}. Full output: ${output}
+    END

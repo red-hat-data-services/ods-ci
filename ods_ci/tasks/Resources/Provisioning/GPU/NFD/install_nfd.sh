@@ -89,7 +89,7 @@ declare -A images=(
 # repeated runs and version changes always start from the original template,
 # and 5+ correctly omits the image even if a prior 4.x run (or committed
 # manifest) already baked in a digest.
-NFD_RENDERED=$(mktemp "${TMPDIR:-/tmp}/nfd_deploy.XXXXXX.yaml")
+NFD_RENDERED=$(mktemp "${TMPDIR:-/tmp}/nfd_deploy.XXXXXX")
 trap 'rm -f "$NFD_RENDERED"' EXIT
 
 case "$majorVersion" in

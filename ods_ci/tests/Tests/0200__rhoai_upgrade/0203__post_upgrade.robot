@@ -16,7 +16,6 @@ Resource            ../../Resources/Page/OCPLogin/OCPLogin.robot
 Resource            ../../Resources/Common.robot
 Resource            ../../Resources/Page/OCPDashboard/Pods/Pods.robot
 Resource            ../../Resources/Page/OCPDashboard/Builds/Builds.robot
-Resource            ../../Resources/Page/HybridCloudConsole/OCM.robot
 Resource            ../../Resources/CLI/MustGather/MustGather.resource
 Resource            ../../Resources/Page/FeatureStore/FeatureStore.resource
 
@@ -105,7 +104,7 @@ Verify that the must-gather image provides RHODS logs and info
     Verify Logs For ${APPLICATIONS_NAMESPACE}
     IF    "${PRODUCT}" == "RHODS"
         Verify Logs For ${OPERATOR_NAMESPACE}
-        Run Keyword If RHODS Is Managed     Verify Logs For ${MONITORING_NAMESPACE}
+        Verify Logs For ${MONITORING_NAMESPACE}
     END
     [Teardown]      Cleanup Must-Gather Logs
 
@@ -162,7 +161,6 @@ Set Default Users
     [Documentation]    Set Default user settings
     Set Standard RHODS Groups Variables
     Set Default Access Groups Settings
-    IF    not ${IS_SELF_MANAGED}    Managed RHOAI Upgrade Test Teardown
     # Get upgrade-config-map to check whether it exists
     ${rc}    ${cmd_output}=    Run And Return Rc And Output
     ...    oc get configmap ${USERGROUPS_CONFIG_MAP} -n ${UPGRADE_NS}
@@ -182,7 +180,6 @@ Delete OOTB Image
     ...    name=byon-upgrade
     ...    namespace=${APPLICATIONS_NAMESPACE}
     IF    not ${status}    Fail    Notebook image is deleted after the upgrade
-    IF    not ${IS_SELF_MANAGED}    Managed RHOAI Upgrade Test Teardown
 
 Terminate Running Notebook
     [Documentation]    Terminates the running notebook instance
@@ -191,38 +188,8 @@ Terminate Running Notebook
     ...    oc delete Notebook.kubeflow.org -n ${NOTEBOOKS_NAMESPACE} ${notebook_name}
     Should Be Equal As Integers    ${return_code}    0    msg=${cmd_output}
 
-Managed RHOAI Upgrade Test Teardown
-    # robocop: off=too-many-calls-in-keyword
-    [Documentation]    Check rhods_aggregate_availability metric when RHOAI is installed as managed
-    ${expression}    Set Variable    rhods_aggregate_availability&step=1
-    ${resp}    Prometheus.Run Query    ${RHODS_PROMETHEUS_URL}    ${RHODS_PROMETHEUS_TOKEN}    ${expression}
-    Log    rhods_aggregate_availability: ${resp.json()["data"]["result"][0]["value"][-1]}
-    @{list_values}    Create List    1      # robocop: disable:replace-create-with-var
-    Run Keyword And Warn On Failure
-    ...    Should Contain
-    ...    ${list_values}
-    ...    ${resp.json()["data"]["result"][0]["value"][-1]}
-    ${expression}    Set Variable    rhods_aggregate_availability{name="rhods-dashboard"}&step=1
-    ${resp}    Prometheus.Run Query    ${RHODS_PROMETHEUS_URL}    ${RHODS_PROMETHEUS_TOKEN}    ${expression}
-    Log    rhods_aggregate_availability: ${resp.json()["data"]["result"][0]["value"][-1]}
-    @{list_values}    Create List    1      # robocop: disable:replace-create-with-var
-    Run Keyword And Warn On Failure
-    ...    Should Contain
-    ...    ${list_values}
-    ...    ${resp.json()["data"]["result"][0]["value"][-1]}
-    ${expression}    Set Variable    rhods_aggregate_availability{name="notebook-spawner"}&step=1
-    ${resp}    Prometheus.Run Query    ${RHODS_PROMETHEUS_URL}    ${RHODS_PROMETHEUS_TOKEN}    ${expression}
-    Log    rhods_aggregate_availability: ${resp.json()["data"]["result"][0]["value"][-1]}
-    @{list_values}    Create List    1      # robocop: disable:replace-create-with-var
-    Run Keyword And Warn On Failure
-    ...    Should Contain
-    ...    ${list_values}
-    ...    ${resp.json()["data"]["result"][0]["value"][-1]}
-
 Upgrade Suite Setup
     [Documentation]    Set of action to run as Suite setup
     RHOSi Setup
-    ${IS_SELF_MANAGED}    Is RHODS Self-Managed
-    Set Suite Variable    ${IS_SELF_MANAGED}        # robocop: disable:replace-set-variable-with-var
     Gather Release Attributes From DSC And DSCI
     Set Expected Value For Release Name

@@ -76,17 +76,6 @@ Verify Notebook CR Is Running
     # Log the current status for debugging
     Log    Notebook ${cr_name} status: readyReplicas=${ready_replicas}
 
-Is RHODS Self-Managed
-    [Documentation]     Returns ${FALSE} if RHODS Managed (i.e., Cloud version) is installed
-    ...    in the cluster (e.g., usually on OSD, ROSA).
-    ...    Returns ${TRUE} if RHODS Self-Managed is installed or if PRODUCT=ODH
-    ...
-    ...    Note: this keyword is not using OpenShift library to speed up its execution on local.
-    ...    You'll find more info at https://github.com/red-hat-data-services/ods-ci/pull/1366
-    IF  "${PRODUCT}" == "ODH"  RETURN     ${TRUE}
-    ${rc}=    Run And Return Rc    oc get catalogsource addon-managed-odh-catalog -n ${OPERATOR_NAMESPACE}
-    Run Keyword And Return    Run Keyword And Return Status      Should Not Be Equal As Numbers    ${rc}    ${0}
-
 Get MachineSets
     [Documentation]    Returns a list of machinesets names
     ${machine_sets_oc} =    Run    oc get machinesets -n openshift-machine-api | awk '{split($0,a); print a[1]}'
@@ -101,15 +90,6 @@ Fetch Openshift CA Bundle
     ${rc} =    Run And Return Rc
     ...    oc get secret -n openshift-ingress router-certs-default -o json | jq '.data."tls.crt"' | sed 's/"//g' | base64 -d > openshift_ca.crt  # robocop: disable
     Should Be Equal As Strings    ${rc}    0
-
-Fetch CA Certificate If RHODS Is Self-Managed
-    [Documentation]    Fetches the OpenShift CA certificate if the keyword is run in a self-managed environment
-    ...    It saves it to a file called `openshift_ca.crt` in the root folder and can be used by other keywords
-    ...    e.g. curl commands or Requests calls against unsecured https endpoints.
-    ${self_managed} =    Is RHODS Self-Managed
-    IF  ${self_managed}==${TRUE}
-        Fetch Openshift CA Bundle
-    END
 
 Get Events And Pod Logs
     [Documentation]    Fetches the namespace events and the pod logs (all containers).

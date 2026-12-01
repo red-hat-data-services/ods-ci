@@ -1,9 +1,0 @@
-{
-  "spec": {
-    "networkPolicy": {
-      "ingress": {
-        "enabled": false
-      }
-    }
-  }
-}

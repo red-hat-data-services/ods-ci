@@ -191,15 +191,6 @@ Get Cluster ID
     ${cluster_id}=    Remove String    ${cluster_id}    "
     RETURN    ${cluster_id}
 
-Get Cluster Name By Cluster ID
-    [Documentation]     Retrieves the name of the currently connected cluster given its ID
-    [Arguments]     ${cluster_id}
-    ${cluster_name}=    Get Cluster Name     cluster_identifier=${cluster_id}
-    IF    not $cluster_name
-        Fail    Unable to retrieve cluster name for cluster ID ${cluster_id}
-    END
-    RETURN    ${cluster_name}
-
 Wait Until HTTP Status Code Is
     [Documentation]     Waits Until Status Code Of URl Matches expected Status Code
     [Arguments]  ${url}   ${expected_status_code}=200  ${retry}=1m   ${retry_interval}=15s
@@ -279,26 +270,6 @@ Skip If RHODS Version Greater Or Equal Than
        Skip If    condition=${version-check}==True    msg=This test is skipped for RHODS ${version} or greater
     END
 
-Skip If RHODS Is Self-Managed
-    [Documentation]    Skips test if RHODS is installed as Self-managed or PRODUCT=ODH
-    [Arguments]    ${msg}=${EMPTY}
-    ${is_self_managed}=    Is RHODS Self-Managed
-    IF    "${msg}" != "${EMPTY}"
-       Skip If    condition=${is_self_managed}==True    msg=${msg}
-    ELSE
-       Skip If    condition=${is_self_managed}==True    msg=This test is skipped for Self-managed RHODS
-    END
-
-Skip If RHODS Is Managed
-    [Documentation]    Skips test if RHODS is installed as Self-managed
-    [Arguments]    ${msg}=${EMPTY}
-    ${is_self_managed}=    Is RHODS Self-Managed
-    IF    "${msg}" != "${EMPTY}"
-       Skip If    condition=${is_self_managed}==False    msg=${msg}
-    ELSE
-       Skip If    condition=${is_self_managed}==False    msg=This test is skipped for Managed RHODS
-    END
-
 Skip If Namespace Does Not Exist
     [Documentation]    Skips test if ${namespace} does not exist in the cluster
     [Arguments]    ${namespace}    ${msg}=${EMPTY}
@@ -318,19 +289,6 @@ Skip If Test Enviroment Is ROSA-HCP
     ELSE
        Skip If    condition=${is_rosa_hcp}==${TRUE}    msg=This test is skipped for ROSA-HCP clusters
     END
-
-Run Keyword If RHODS Is Managed
-    [Documentation]    Runs keyword ${name} using  @{arguments} if RHODS is Managed (Cloud Version)
-    [Arguments]    ${name}    @{arguments}
-    ${is_self_managed}=    Is RHODS Self-Managed
-    IF    ${is_self_managed} == False    Run Keyword    ${name}    @{arguments}
-
-Run Keyword If RHODS Is Self-Managed
-    [Documentation]    Runs keyword ${name} using  @{arguments}
-    ...    if RHODS is Self-Managed or PRODUCT=ODH
-    [Arguments]    ${name}    @{arguments}
-    ${is_self_managed}=    Is RHODS Self-Managed
-    IF    ${is_self_managed} == True    Run Keyword    ${name}    @{arguments}
 
 Get Sub Domain Of Current URL
     [Documentation]    Gets the sub-domain of the current URL (i.e. everything before the first dot in the URL)

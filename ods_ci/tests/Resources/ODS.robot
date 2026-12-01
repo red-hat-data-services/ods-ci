@@ -83,12 +83,7 @@ Usage Data Collection Should Not Be Enabled
 
 Set Standard RHODS Groups Variables
     [Documentation]     Sets the RHODS groups name based on RHODS version
-    ${is_self_managed}=    Is RHODS Self-Managed
-    IF    ${is_self_managed} == False
-        Set Suite Variable    ${STANDARD_ADMINS_GROUP}    dedicated-admins
-    ELSE
-        Set Suite Variable    ${STANDARD_ADMINS_GROUP}    rhods-admins
-    END
+    Set Suite Variable    ${STANDARD_ADMINS_GROUP}    rhods-admins
     Set Suite Variable    ${STANDARD_SYSTEM_GROUP}    system:authenticated
     Set Suite Variable    ${STANDARD_USERS_GROUP}    rhods-users
 
@@ -109,22 +104,6 @@ Set Default Access Groups Settings
     [Documentation]    Restores the default rhods-groups config map
     Apply Access Groups Settings    admins_group=${STANDARD_ADMINS_GROUP}
     ...    users_group=${STANDARD_SYSTEM_GROUP}
-
-Uninstall RHODS From OSD Cluster
-    [Documentation]    Selects the cluster type and triggers the RHODS uninstallation
-    [Arguments]     ${clustername}
-    ${addon_installed}=     Is Rhods Addon Installed    ${clustername}
-    Uninstall RHODS Using OLM
-    # IF    ${addon_installed} == ${TRUE}
-    #     Uninstall Rhods Using Addon    ${clustername}
-    # ELSE
-    #     Uninstall RHODS Using OLM
-    # END
-
-Uninstall RHODS Using OLM
-    [Documentation]     Uninstalls RHODS using OLM script
-    Selected Cluster Type OSD
-    Uninstall RHODS
 
 Wait Until RHODS Uninstallation Is Completed
     [Documentation]     Waits until RHODS uninstallation process is completed.

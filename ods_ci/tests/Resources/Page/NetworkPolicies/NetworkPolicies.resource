@@ -8,7 +8,7 @@ Library             OpenShiftLibrary
 
 *** Keywords ***
 Verify Network Policies Exist
-    [Documentation]    Verifies that both network policies exist for the given notebook (or confirms they don't exist for RHOAI-Managed)
+    [Documentation]    Verifies that both network policies exist for the given notebook
     [Arguments]    ${CR_name}
     ${platform_type} =    Detect Platform Type
     Log    Verifying network policies for notebook: ${CR_name} on platform: ${platform_type}
@@ -21,16 +21,9 @@ Verify Network Policies Exist
     # Check if network policies exist and log the result
     IF    ${ctrl_policy_exists} and ${oauth_policy_exists}
         Log    Confirmed: Network policies exist on ${platform_type} platform
-        IF    "${platform_type}" == "RHOAI-Managed"
-            Log    Note: This RHOAI-Managed cluster creates network policies (some may not)
-        END
     ELSE
         Log    Confirmed: Network policies do not exist on ${platform_type} platform
-        IF    "${platform_type}" == "RHOAI-Managed"
-            Log    Note: This RHOAI-Managed cluster does not create network policies (expected behavior)
-        ELSE
-            Fail    Network policies should exist on ${platform_type} platform
-        END
+        Fail    Network policies should exist on ${platform_type} platform
     END
 
 Verify Network Policy Configurations
@@ -149,8 +142,6 @@ Verify Platform Specific Security
         Validate ODH Namespace Labels    ${namespace_labels}
     ELSE IF    "${platform_type}" == "RHOAI-SelfManaged"
         Validate RHOAI SelfManaged Namespace Labels    ${namespace_labels}
-    ELSE IF    "${platform_type}" == "RHOAI-Managed"
-        Validate RHOAI Managed Namespace Labels    ${namespace_labels}
     END
 
     # Validate port ranges and namespace selectors
@@ -208,8 +199,6 @@ Verify Security Namespace Selectors
             Validate ODH Namespace Selector    ${ctrl_namespace_selector}
         ELSE IF    "${platform_type}" == "RHOAI-SelfManaged"
             Validate RHOAI SelfManaged Namespace Selector    ${ctrl_namespace_selector}
-        ELSE IF    "${platform_type}" == "RHOAI-Managed"
-            Validate RHOAI Managed Namespace Selector    ${ctrl_namespace_selector}
         END
         Log    ✓ Platform-specific namespace selector validation passed
     ELSE

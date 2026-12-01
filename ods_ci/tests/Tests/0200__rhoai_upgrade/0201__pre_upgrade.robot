@@ -15,7 +15,6 @@ Resource            ../../Resources/Page/OCPLogin/OCPLogin.robot
 Resource            ../../Resources/Common.robot
 Resource            ../../Resources/Page/OCPDashboard/Pods/Pods.robot
 Resource            ../../Resources/Page/OCPDashboard/Builds/Builds.robot
-Resource            ../../Resources/Page/HybridCloudConsole/OCM.robot
 Resource            ../../Resources/Page/FeatureStore/FeatureStore.resource
 
 Suite Setup         Upgrade Suite Setup

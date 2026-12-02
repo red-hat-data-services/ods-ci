@@ -183,7 +183,7 @@ Install RHODS
            FAIL    Provided test environment and install type is not supported
       END
   ELSE
-      FAIL    Unsupported cluster_type "${cluster_type}": the managed service was removed in RHOAI 3.x, only selfmanaged is supported
+      FAIL    Unsupported cluster_type "${cluster_type}": only selfmanaged is supported since RHOAI 3.x
   END
   Wait Until Csv Is Ready    display_name=${csv_display_name}    operators_namespace=${OPERATOR_NAMESPACE}
   # Approve any pending installplans for transitive OLM dependencies (e.g. ServiceMesh)
@@ -330,9 +330,9 @@ Verify RHODS Installation
 
   ${enable_new_observability_stack} =    Is New Observability Stack Enabled
 
-  IF  "${APPLICATIONS_NAMESPACE}" != "${DEFAULT_APPLICATIONS_NAMESPACE_RHOAI}" and "${APPLICATIONS_NAMESPACE}" != "${DEFAULT_APPLICATIONS_NAMESPACE_ODH}"
+  IF  "${APPLICATIONS_NAMESPACE}" != "${DEFAULT_APPLICATIONS_NAMESPACE_RHOAI}" and "${APPLICATIONS_NAMESPACE}" != "${DEFAULT_APPLICATIONS_NAMESPACE_ODH}"    #robocop:disable
       Create DSCI With Custom Namespaces
-  ELSE IF   "${UPDATE_CHANNEL}" != "odh-nightlies" and "${UPDATE_CHANNEL}" != "odh-stable" and "${PRODUCT}" == "ODH"
+  ELSE IF   "${UPDATE_CHANNEL}" != "odh-nightlies" and "${UPDATE_CHANNEL}" != "odh-stable" and "${PRODUCT}" == "ODH"    #robocop:disable
         # this case is to handle ODH community, which needs to create the DSCI
         Apply DSCInitialization CustomResource    dsci_name=${DSCI_NAME}
         Wait For DSCInitialization CustomResource To Be Ready

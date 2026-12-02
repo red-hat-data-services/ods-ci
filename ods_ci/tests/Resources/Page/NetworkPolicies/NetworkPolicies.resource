@@ -140,7 +140,7 @@ Verify Platform Specific Security
     # Platform-specific namespace label validation
     IF    "${platform_type}" == "ODH"
         Validate ODH Namespace Labels    ${namespace_labels}
-    ELSE IF    "${platform_type}" == "RHOAI-SelfManaged"
+    ELSE IF    "${platform_type}" == "RHOAI"
         Validate RHOAI SelfManaged Namespace Labels    ${namespace_labels}
     END
 
@@ -197,7 +197,7 @@ Verify Security Namespace Selectors
 
         IF    "${platform_type}" == "ODH"
             Validate ODH Namespace Selector    ${ctrl_namespace_selector}
-        ELSE IF    "${platform_type}" == "RHOAI-SelfManaged"
+        ELSE IF    "${platform_type}" == "RHOAI"
             Validate RHOAI SelfManaged Namespace Selector    ${ctrl_namespace_selector}
         END
         Log    ✓ Platform-specific namespace selector validation passed

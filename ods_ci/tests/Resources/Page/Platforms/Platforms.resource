@@ -81,7 +81,7 @@ Detect Platform Type
     IF    "${PRODUCT}" == "ODH"
         ${platform_type} =    Set Variable    ODH
     ELSE
-        ${platform_type} =    Set Variable    RHOAI-SelfManaged
+        ${platform_type} =    Set Variable    RHOAI
     END
     Log    Detected platform type: ${platform_type}
     Log    PRODUCT: ${PRODUCT}, CLUSTER_TYPE: ${CLUSTER_TYPE}

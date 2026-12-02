@@ -544,19 +544,6 @@ Wait For Namespace To Be Active
     Log    ${value}
     Should Be Equal As Integers    ${rc}    0
 
-Is Cluster Type Managed
-    [Documentation]    Find the cluster type based on output of the infrastructure of the cluster
-    ...    Returns ${TRUE} if cluster type is Managed
-    ...    Returns ${FALSE} if cluster type is Self-Managed
-    ${rc}    ${output}=    Run And Return Rc And Output
-    ...    oc get infrastructure cluster -o jsonpath='{.status.platformStatus.*.resourceTags[?(@.key=="red-hat-managed")].value}'
-    Should Be Equal As Integers    ${rc}    0
-    IF    "${output}" == "true"
-        RETURN    ${TRUE}
-    ELSE
-        RETURN    ${FALSE}
-    END
-
 Is Test Enviroment ROSA-HCP
     [Documentation]    Find the test environment based on output of the infrastructure of the cluster
     ...    Returns ${TRUE} if test environment is ROSA_HCP

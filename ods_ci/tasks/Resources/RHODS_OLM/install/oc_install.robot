@@ -331,11 +331,11 @@ Verify RHODS Installation
   ${enable_new_observability_stack} =    Is New Observability Stack Enabled
 
   IF  "${APPLICATIONS_NAMESPACE}" != "${DEFAULT_APPLICATIONS_NAMESPACE_RHOAI}" and "${APPLICATIONS_NAMESPACE}" != "${DEFAULT_APPLICATIONS_NAMESPACE_ODH}"    #robocop:disable
-      Create DSCI With Custom Namespaces
+    Create DSCI With Custom Namespaces
   ELSE IF   "${UPDATE_CHANNEL}" != "odh-nightlies" and "${UPDATE_CHANNEL}" != "odh-stable" and "${PRODUCT}" == "ODH"    #robocop:disable
-        # this case is to handle ODH community, which needs to create the DSCI
-        Apply DSCInitialization CustomResource    dsci_name=${DSCI_NAME}
-        Wait For DSCInitialization CustomResource To Be Ready
+    # this case is to handle ODH community, which needs to create the DSCI
+    Apply DSCInitialization CustomResource    dsci_name=${DSCI_NAME}
+    Wait For DSCInitialization CustomResource To Be Ready
   END
   Wait Until Keyword Succeeds    6 min    0 sec
   ...    Is Resource Present    DSCInitialization    ${DSCI_NAME}

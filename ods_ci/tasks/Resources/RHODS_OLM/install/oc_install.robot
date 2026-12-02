@@ -1199,7 +1199,13 @@ Configure Authorino
     ...    namespace=${CONNECTIVITY_LINK_NS}    timeout=150s
 
 Install Kueue Operator Via Cli
-    [Documentation]    Install Kueue Operator Via CLI
+    [Documentation]    Install Kueue Operator Via CLI.
+    ...                The subscription is created with Manual installPlanApproval so that
+    ...                a CSV published to the channel mid-run cannot roll the kueue
+    ...                deployment and break DSC readiness while tests are executing.
+    ...                The initial installplan is approved by
+    ...                Wait For Installplan And Approve It inside
+    ...                Install ISV Operator From OperatorHub Via CLI.
     ${is_installed} =   Check If Operator Is Installed Via CLI   ${KUEUE_OP_NAME}
     IF    ${is_installed}
         Log To Console    message=Kueue Operator is already installed
@@ -1213,6 +1219,7 @@ Install Kueue Operator Via Cli
              ...    operator_group_ns=${KUEUE_NS}
              ...    operator_group_target_ns=${NONE}
              ...    channel=${KUEUE_CHANNEL_NAME}
+             ...    approval=Manual
         Wait Until Operator Subscription Last Condition Is
              ...    type=CatalogSourcesUnhealthy    status=False
              ...    reason=AllCatalogSourcesHealthy    subscription_name=${KUEUE_SUB_NAME}

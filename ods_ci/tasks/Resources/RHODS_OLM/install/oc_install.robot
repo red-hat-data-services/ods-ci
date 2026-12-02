@@ -314,6 +314,9 @@ Get Helm Path For Component
     RETURN    ${EMPTY}
 
 Verify RHODS Installation
+  IF  "${cluster_type}" != "selfmanaged"
+      FAIL    Unsupported cluster_type "${cluster_type}": the managed service was removed in RHOAI 3.x
+  END
 
   IF    "${UPDATE_CHANNEL}" == "odh-stable"
       Set Global Variable    ${DASHBOARD_APP_NAME}    rhods-dashboard

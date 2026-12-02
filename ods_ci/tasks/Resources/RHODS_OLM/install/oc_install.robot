@@ -118,6 +118,9 @@ Install RHODS
   ...    ${rhoai_version}=${EMPTY}    ${is_upgrade}=False
   Log    Start installing RHOAI with:\n\- cluster type: ${cluster_type}\n\- image_url: ${image_url}\n\- update_channel: ${UPDATE_CHANNEL}    console=yes    #robocop:disable
   Log    \- rhoai_version: ${rhoai_version}\n\- is_upgrade: ${is_upgrade}\n\- install_plan_approval: ${install_plan_approval}\n\- CATALOG_SOURCE: ${CATALOG_SOURCE}   console=yes    #robocop:disable
+  IF  "${cluster_type}" != "selfmanaged"
+      FAIL    Unsupported cluster_type "${cluster_type}": only selfmanaged is supported since RHOAI 3.x
+  END
   ${is_mapt_test_env} =    Evaluate    $TEST_ENV.endswith("_MAPT")
   IF    ${is_mapt_test_env}    Enable Cluster Monitoring For MAPT Environment
   Assign Vars According To Product
@@ -182,8 +185,6 @@ Install RHODS
       ELSE
            FAIL    Provided test environment and install type is not supported
       END
-  ELSE
-      FAIL    Unsupported cluster_type "${cluster_type}": only selfmanaged is supported since RHOAI 3.x
   END
   Wait Until Csv Is Ready    display_name=${csv_display_name}    operators_namespace=${OPERATOR_NAMESPACE}
   # Approve any pending installplans for transitive OLM dependencies (e.g. ServiceMesh)

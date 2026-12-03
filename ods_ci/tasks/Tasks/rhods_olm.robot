@@ -54,10 +54,3 @@ Can Uninstall RHODS Operator
   When Uninstalling RHODS Operator
   Then RHODS Operator Should Be Uninstalled
   [Teardown]   Install Teardown
-
-Can Upgrade RHODS Operator
-  [Tags]  upgrade
-  ...     ODS-543
-  Given Selected Cluster Type ${cluster_type}
-  When Upgrading RHODS Operator ${image_url}
-  Then RHODS Operator Should Be Upgraded

@@ -1,25 +1,16 @@
 *** Keywords ***
-Delete RHODS CatalogSource
-  Oc Delete  kind=CatalogSource
-  ...        name=addon-managed-odh-catalog
-  ...        namespace=openshift-marketplace
-  Log  CatalogSource deleted
-
 Trigger RHODS Uninstall
   Oc Create  kind=ConfigMap  namespace=redhat-ods-operator
   ...        src=tasks/Resources/RHODS_OLM/uninstall/delconfigmap.yaml
   Log  Triggered RHODS uninstallation
 
 Verify RHODS Uninstallation
-  IF  "${cluster_type}" == "managed"
-        Run Keyword And Expect Error  *Not Found*
-        ...  Oc Get  kind=CatalogSource  namespace=${OPERATOR_NAMESPACE}
-        ...       field_selector=metadata.name=${CATALOG_NAME}
-  ELSE IF  "${cluster_type}" == "selfmanaged"
-        Run Keyword And Expect Error  *Not Found*
-        ...  Oc Get  kind=CatalogSource  namespace=openshift-marketplace
-        ...       field_selector=metadata.name=${CATALOG_NAME}
+  IF  "${cluster_type}" != "selfmanaged"
+      FAIL    Unsupported cluster_type "${cluster_type}": the managed service was removed in RHOAI 3.x
   END
+  Run Keyword And Expect Error  *Not Found*
+  ...  Oc Get  kind=CatalogSource  namespace=openshift-marketplace
+  ...  field_selector=metadata.name=${CATALOG_NAME}
   Verify Project Does Not Exists  ${MONITORING_NAMESPACE}
   Verify Project Does Not Exists  ${APPLICATIONS_NAMESPACE}
   IF  "${OPERATOR_NAMESPACE}" != "openshift-marketplace"

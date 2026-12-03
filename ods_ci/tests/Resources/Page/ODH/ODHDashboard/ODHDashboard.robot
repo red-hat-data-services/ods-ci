@@ -265,12 +265,7 @@ Go To RHODS Dashboard
 Load Expected Data Of RHODS Explore Section
     ${apps_dict_obj}=  Load Json File  ${APPS_DICT_PATH_LATEST}
     ${apps_dict_obj}=  Set Variable  ${apps_dict_obj}[apps]
-    ${is_self_managed}=    Is RHODS Self-Managed
-    IF    ${is_self_managed} == ${TRUE}
-        ${installed_rhods_type}=    Set Variable    Self-managed
-    ELSE
-        ${installed_rhods_type}=    Set Variable    Cloud Service
-    END
+    ${installed_rhods_type}=    Set Variable    Self-managed
     FOR    ${index}  ${app}    IN ENUMERATE    @{apps_dict_obj}
         Log    ${index}: ${app}: ${apps_dict_obj}[${app}][rhods_type]
         ${to_be_displayed}=    Run Keyword And Return Status

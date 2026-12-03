@@ -77,7 +77,6 @@ Verify User Can Perform Basic Queries Against Starburst From A DS Workbench    #
 *** Keywords ***
 Starburst Enterprise Suite Setup    # robocop: disable
     [Documentation]    Installs Starburst Enterprise operator and launch RHODS Dashboard
-    Skip If RHODS Is Managed
     Set Library Search Order    SeleniumLibrary
     ${PROJECTS_TO_DELETE}=    Create List    ${DS_PROJECT_NAME}
     Set Suite Variable    ${PROJECTS_TO_DELETE}    ${PROJECTS_TO_DELETE}
@@ -117,7 +116,6 @@ Starburst Enterprise Suite Setup    # robocop: disable
 
 Starburst Enterprise Suite Teardown
     [Documentation]    Uninstalls Starburst Enterprise operator
-    Skip If RHODS Is Managed
     Delete List Of Projects Via CLI    ${PROJECTS_TO_DELETE}
     Delete Custom Resource    kind=StarburstEnterprise
     ...    namespace=${NAMESPACE}    name=starburstenterprise-sample

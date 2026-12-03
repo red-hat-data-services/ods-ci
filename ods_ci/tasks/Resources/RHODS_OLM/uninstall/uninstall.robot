@@ -17,45 +17,21 @@ ${CERT_MANAGER_NS}=    cert-manager-operator
 
 *** Keywords ***
 Uninstalling RHODS Operator
-  # From RHOAI 3.0 onwards, managed service is no longer supported.
-  # Force self-managed deployment when INSTALL_TYPE is "Cli" or "OperatorHub".
-  IF    "${INSTALL_TYPE}" in ["Cli", "OperatorHub"] and "${cluster_type}" == "managed"
-      Log    Forcing self-managed uninstall: managed service is no longer supported from RHOAI 3.0 onwards    console=yes    #robocop:disable
-      ${cluster_type} =    Set Variable    selfmanaged
-      Set Suite Variable    ${cluster_type}    selfmanaged
-  END
   IF  "${cluster_type}" == "selfmanaged"
       Set Global Variable    ${CATALOG_NAME}    rhoai-catalog-dev
-  ELSE IF  "${cluster_type}" == "managed"
-      Set Global Variable    ${CATALOG_NAME}     addon-managed-odh-catalog
-      #For managed cluster
-      IF  "${UPDATE_CHANNEL}" == "odh-nightlies"
-           Set Global Variable    ${CATALOG_NAME}    rhoai-catalog-dev
-      END
   ELSE
-      FAIL    Provided test environment and install type ${INSTALL_TYPE} ${UPDATE_CHANNEL} ${cluster_type} combination
-      ...     is not supported
+      FAIL    Unsupported cluster_type "${cluster_type}": the managed service was removed in RHOAI 3.x
   END
   Run Keywords
   ...  Log  Uninstalling RHODS operator in ${cluster_type}  console=yes  AND
   ...  Uninstall RHODS
 
 Uninstall RHODS
-  IF  "${cluster_type}" == "managed"
-    Uninstall RHODS In OSD
-  ELSE IF  "${cluster_type}" == "selfmanaged"
+  IF  "${cluster_type}" == "selfmanaged"
     Uninstall RHODS In Self Managed Cluster
   ELSE
-    Fail  Kindly provide supported cluster type
+    Fail  Unsupported cluster_type "${cluster_type}": the managed service was removed in RHOAI 3.x
   END
-
-Uninstall RHODS In OSD
-  [Documentation]   UnInstall rhods on managed cluster using cli
-  Clone OLM Install Repo
-  ${return_code}    Run and Watch Command
-  ...    cd ${EXECDIR}/${OLM_DIR} && ./cleanup.sh -t addon -a "authorino serverless servicemesh servicemesh3 clusterobservability tempo opentelemetry kueue certmanager cma jobset connectivitylink leaderworkerset jobset agent-sandbox-operator"
-  ...    timeout=30 min
-  Should Be Equal As Integers  ${return_code}   0   msg=Error detected while un-installing ODH/RHOAI
 
 Uninstall RHODS In Self Managed Cluster
   [Documentation]  Uninstall rhods from self-managed cluster

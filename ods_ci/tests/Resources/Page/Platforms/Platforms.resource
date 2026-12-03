@@ -53,29 +53,6 @@ Validate RHOAI SelfManaged Namespace Labels
         Log    ⚠ RHOAI Self-Managed namespace missing platform.opendatahub.io/part-of label
     END
 
-Validate RHOAI Managed Namespace Labels
-    [Documentation]    Validates namespace labels for RHOAI Managed platform
-    [Arguments]    ${namespace_labels}
-    Log    Validating RHOAI Managed namespace labels...
-
-    # RHOAI Managed should have opendatahub.io/generated-namespace label
-    ${has_generated_label} =    Run Keyword And Return Status
-    ...    Should Contain    ${namespace_labels}    opendatahub.io/generated-namespace
-    IF    ${has_generated_label}
-        Log    ✓ RHOAI Managed namespace has opendatahub.io/generated-namespace label
-    ELSE
-        Log    ⚠ RHOAI Managed namespace missing opendatahub.io/generated-namespace label
-    END
-
-    # RHOAI Managed should have platform.opendatahub.io/part-of label
-    ${has_part_of_label} =    Run Keyword And Return Status
-    ...    Should Contain    ${namespace_labels}    platform.opendatahub.io/part-of
-    IF    ${has_part_of_label}
-        Log    ✓ RHOAI Managed namespace has platform.opendatahub.io/part-of label
-    ELSE
-        Log    ⚠ RHOAI Managed namespace missing platform.opendatahub.io/part-of label
-    END
-
 Validate ODH Namespace Selector
     [Documentation]    Validates namespace selector for ODH platform
     [Arguments]    ${namespace_selector}
@@ -98,29 +75,13 @@ Validate RHOAI SelfManaged Namespace Selector
 
     Log    ✓ RHOAI Self-Managed namespace selector validation passed
 
-Validate RHOAI Managed Namespace Selector
-    [Documentation]    Validates namespace selector for RHOAI Managed platform
-    [Arguments]    ${namespace_selector}
-    Log    Validating RHOAI Managed namespace selector...
-
-    # RHOAI Managed should allow traffic from applications namespace
-    Should Contain    ${namespace_selector}    kubernetes.io/metadata.name
-    Should Contain    ${namespace_selector}    ${APPLICATIONS_NAMESPACE}
-
-    Log    ✓ RHOAI Managed namespace selector validation passed
-
 Detect Platform Type
     [Documentation]    Detects the platform type for platform-specific validation
-    ${is_self_managed} =    Is RHODS Self-Managed
     ${platform_type} =    Set Variable    ${EMPTY}
-    IF    ${is_self_managed}
-        IF    "${PRODUCT}" == "ODH"
-            ${platform_type} =    Set Variable    ODH
-        ELSE
-            ${platform_type} =    Set Variable    RHOAI-SelfManaged
-        END
+    IF    "${PRODUCT}" == "ODH"
+        ${platform_type} =    Set Variable    ODH
     ELSE
-        ${platform_type} =    Set Variable    RHOAI-Managed
+        ${platform_type} =    Set Variable    RHOAI
     END
     Log    Detected platform type: ${platform_type}
     Log    PRODUCT: ${PRODUCT}, CLUSTER_TYPE: ${CLUSTER_TYPE}

@@ -9,7 +9,6 @@ Resource            ../../../../Resources/RHOSi.resource
 Resource            ../../../../Resources/OCP.resource
 Resource            ../../../../Resources/Page/OCPDashboard/OCPDashboard.resource
 Resource            ../../../../Resources/ODS.robot
-Resource            ../../../../Resources/Page/HybridCloudConsole/HCCLogin.robot
 Resource            ../../../../Resources/Common.robot
 Resource            ../../../../Resources/Page/NetworkPolicies/NetworkPolicies.resource
 Resource            ../../../../Resources/Page/Notebooks/Notebooks.resource

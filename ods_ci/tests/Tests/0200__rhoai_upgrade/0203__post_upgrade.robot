@@ -104,7 +104,8 @@ Verify that the must-gather image provides RHODS logs and info
     Verify Logs For ${APPLICATIONS_NAMESPACE}
     IF    "${PRODUCT}" == "RHODS"
         Verify Logs For ${OPERATOR_NAMESPACE}
-        Verify Logs For ${MONITORING_NAMESPACE}
+        ${obs_enabled}    Is New Observability Stack Enabled
+        IF    ${obs_enabled}    Verify Logs For ${MONITORING_NAMESPACE}
     END
     [Teardown]      Cleanup Must-Gather Logs
 

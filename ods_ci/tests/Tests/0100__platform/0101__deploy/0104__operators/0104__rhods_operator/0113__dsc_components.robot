@@ -35,6 +35,8 @@ ${TRUSTYAI_CONTROLLER_MANAGER_LABEL_SELECTOR}               app.kubernetes.io/pa
 ${TRUSTYAI_CONTROLLER_MANAGER_DEPLOYMENT_NAME}              trustyai-service-operator-controller-manager
 ${FEASTOPERATOR_CONTROLLER_MANAGER_LABEL_SELECTOR}          app.kubernetes.io/part-of=feastoperator
 ${FEASTOPERATOR_CONTROLLER_MANAGER_DEPLOYMENT_NAME}         feast-operator-controller-manager
+${DATACONNECTHUB_CONTROLLER_MANAGER_LABEL_SELECTOR}          app.kubernetes.io/name=dc-controller
+${DATACONNECTHUB_CONTROLLER_MANAGER_DEPLOYMENT_NAME}         dc-controller-manager
 ${OGX_CONTROLLER_MANAGER_LABEL_SELECTOR}                    app.kubernetes.io/name=ogx-k8s-operator
 ${OGX_CONTROLLER_MANAGER_DEPLOYMENT_NAME}                   ogx-k8s-operator-controller-manager
 ${MLFLOWOPERATOR_CONTROLLER_MANAGER_LABEL_SELECTOR}         app.kubernetes.io/name=mlflow-operator
@@ -69,6 +71,7 @@ ${IS_NOT_PRESENT}                                           1
 ...                                                         WORKBENCHES=${EMPTY}
 ...                                                         FEASTOPERATOR=${EMPTY}
 ...                                                         DATAREGISTRY=${EMPTY}
+...                                                         DATACONNECTHUB=${EMPTY}
 ...                                                         OGX=${EMPTY}
 ...                                                         MLFLOWOPERATOR=${EMPTY}
 ...                                                         MODELSASSERVICE=${EMPTY}
@@ -501,6 +504,7 @@ Validate DataRegistry Managed
     [Teardown]    Restore Data Component Test States
     ...    ${SAVED_MANAGEMENT_STATES.DATAREGISTRY}
     ...    ${SAVED_MANAGEMENT_STATES.FEASTOPERATOR}
+    ...    ${SAVED_MANAGEMENT_STATES.DATACONNECTHUB}
 
 Validate Data Removed State
     [Documentation]    Validate that data.featureStore and data.dataRegistry share one module operand,
@@ -547,6 +551,53 @@ Validate Data Removed State
     [Teardown]    Restore Data Component Test States
     ...    ${SAVED_MANAGEMENT_STATES.DATAREGISTRY}
     ...    ${SAVED_MANAGEMENT_STATES.FEASTOPERATOR}
+    ...    ${SAVED_MANAGEMENT_STATES.DATACONNECTHUB}
+
+Validate DataConnectHub Managed State  # robocop: disable:too-long-test-case
+    [Documentation]    Validate that the DSC Data Connect Hub component Managed state creates the controller
+    ...    deployment and its pod is Ready.
+    [Tags]
+    ...    Operator
+    ...    dataconnecthub-managed
+    ...    Integration
+    ...    Smoke
+
+    Require Data Connect Hub DSC Component
+    Set DSC Component Managed State And Wait For Completion
+    ...    dataconnecthub
+    ...    ${DATACONNECTHUB_CONTROLLER_MANAGER_DEPLOYMENT_NAME}
+    ...    ${DATACONNECTHUB_CONTROLLER_MANAGER_LABEL_SELECTOR}
+    Check That Image Pull Path Is Correct
+    ...    ${DATACONNECTHUB_CONTROLLER_MANAGER_DEPLOYMENT_NAME}
+    ...    ${IMAGE_PULL_PATH}
+
+    [Teardown]    Restore DSC Component State
+    ...    dataconnecthub
+    ...    ${DATACONNECTHUB_CONTROLLER_MANAGER_DEPLOYMENT_NAME}
+    ...    ${DATACONNECTHUB_CONTROLLER_MANAGER_LABEL_SELECTOR}
+    ...    ${SAVED_MANAGEMENT_STATES.DATACONNECTHUB}
+
+Validate DataConnectHub Removed State
+    [Documentation]    Validate that Data Connect Hub Removed state deletes the controller resources.
+    ...    Data Connect Hub defaults to Removed, so first set it to Managed to create the resources.
+    [Tags]
+    ...    Operator
+    ...    Tier1
+    ...    dataconnecthub-removed
+    ...    Integration
+
+    [Setup]    Prepare Data Connect Hub Removed State Test
+
+    Set DSC Component Removed State And Wait For Completion
+    ...    dataconnecthub
+    ...    ${DATACONNECTHUB_CONTROLLER_MANAGER_DEPLOYMENT_NAME}
+    ...    ${DATACONNECTHUB_CONTROLLER_MANAGER_LABEL_SELECTOR}
+
+    [Teardown]    Restore DSC Component State
+    ...    dataconnecthub
+    ...    ${DATACONNECTHUB_CONTROLLER_MANAGER_DEPLOYMENT_NAME}
+    ...    ${DATACONNECTHUB_CONTROLLER_MANAGER_LABEL_SELECTOR}
+    ...    ${SAVED_MANAGEMENT_STATES.DATACONNECTHUB}
 
 Validate Ogx Managed State
     [Documentation]    Validate that the DSC Ogx component Managed state creates the expected resources,
@@ -921,6 +972,8 @@ Suite Setup
     ${SAVED_MANAGEMENT_STATES.FEASTOPERATOR}=    Get DSC Component State    ${DSC_NAME}    feastoperator    ${OPERATOR_NS}
     ${dataregistry_state}=    Get DSC Component State    ${DSC_NAME}    dataregistry    ${OPERATOR_NS}
     Set To Dictionary    ${SAVED_MANAGEMENT_STATES}    DATAREGISTRY    ${dataregistry_state}
+    ${dataconnecthub_state}=    Get DSC Component State    ${DSC_NAME}    dataconnecthub    ${OPERATOR_NS}
+    Set To Dictionary    ${SAVED_MANAGEMENT_STATES}    DATACONNECTHUB    ${dataconnecthub_state}
     ${SAVED_MANAGEMENT_STATES.OGX}=    Get DSC Component State    ${DSC_NAME}    ogx    ${OPERATOR_NS}
     ${SAVED_MANAGEMENT_STATES.MLFLOWOPERATOR}=    Get DSC Component State    ${DSC_NAME}    mlflowoperator    ${OPERATOR_NS}
     ${SAVED_MANAGEMENT_STATES.SPARKOPERATOR}=    Get DSC Component State    ${DSC_NAME}    sparkoperator
@@ -950,27 +1003,52 @@ Require Data Registry DSC Component
     ${supported}=    Data Registry DSC Component Is Supported
     Skip If    not ${supported}    Data Registry is only available in DSC schemas that expose data.dataRegistry.
 
+Data Connect Hub DSC Component Is Supported
+    [Documentation]    Check whether the served v3 DSC schema has the Data Connect Hub component field.
+    ${schema_path}=    Catenate    SEPARATOR=
+    ...    {.spec.versions[?(@.name=="v3")].schema.openAPIV3Schema
+    ...    .properties.spec.properties.components.properties.data.properties.dataConnectHub}
+    ${rc}    ${schema}=    Run And Return Rc And Output
+    ...    oc get crd datascienceclusters.datasciencecluster.opendatahub.io -o jsonpath='${schema_path}'
+    Should Be Equal As Integers    ${rc}    0    msg=Unable to inspect the DataScienceCluster v3 schema
+    ${supported}=    Run Keyword And Return Status    Should Not Be Empty    ${schema}
+    RETURN    ${supported}
+
+Require Data Connect Hub DSC Component
+    [Documentation]    Skip the DCH integration tests when the served DSC schema lacks its field.
+    ${supported}=    Data Connect Hub DSC Component Is Supported
+    Skip If    not ${supported}    Data Connect Hub is only available in DSC schemas that expose data.dataConnectHub.
+
 Prepare Data Component Test
-    [Documentation]    Isolate the data module by removing both of its capabilities, so the tests that
-    ...    follow enable exactly one capability at a time.
+    [Documentation]    Isolate the data module by removing Feature Store, Data Registry, and DCH,
+    ...    so the tests that follow enable exactly one capability at a time.
     Require Data Registry DSC Component
     Set Component State    feastoperator    Removed    ${DSC_NAME}
     Set Component State    dataregistry    Removed    ${DSC_NAME}
+    ${dch_supported}=    Data Connect Hub DSC Component Is Supported
+    IF    ${dch_supported}
+        Set Component State    dataconnecthub    Removed    ${DSC_NAME}
+    END
     Wait For Resources To Be Removed
     ...    ${FEASTOPERATOR_CONTROLLER_MANAGER_DEPLOYMENT_NAME}
     ...    ${FEASTOPERATOR_CONTROLLER_MANAGER_LABEL_SELECTOR}
+    IF    ${dch_supported}
+        Wait For Resources To Be Removed
+        ...    ${DATACONNECTHUB_CONTROLLER_MANAGER_DEPLOYMENT_NAME}
+        ...    ${DATACONNECTHUB_CONTROLLER_MANAGER_LABEL_SELECTOR}
+    END
 
 Restore Data Component Test States
-    [Documentation]    Restore the original Data Registry and Feature Store states after the isolated test.
-    [Arguments]    ${dataregistry_state}    ${feastoperator_state}
+    [Documentation]    Restore the original Data Registry, Feature Store, and DCH states after the isolated test.
+    [Arguments]    ${dataregistry_state}    ${feastoperator_state}    ${dataconnecthub_state}
     ${supported}=    Data Registry DSC Component Is Supported
     IF    not ${supported}    RETURN
     Set Component State    dataregistry    ${dataregistry_state}    ${DSC_NAME}
     Set Component State    feastoperator    ${feastoperator_state}    ${DSC_NAME}
     ${dataregistry_enabled}=    Evaluate    '${dataregistry_state}' in ('Managed', 'Unmanaged')
     ${feastoperator_enabled}=    Evaluate    '${feastoperator_state}' in ('Managed', 'Unmanaged')
-    ${resources_enabled}=    Evaluate    ${dataregistry_enabled} or ${feastoperator_enabled}
-    IF    ${resources_enabled}
+    ${data_module_enabled}=    Evaluate    ${dataregistry_enabled} or ${feastoperator_enabled}
+    IF    ${data_module_enabled}
         Wait For Resources To Be Available
         ...    ${FEASTOPERATOR_CONTROLLER_MANAGER_DEPLOYMENT_NAME}
         ...    ${FEASTOPERATOR_CONTROLLER_MANAGER_LABEL_SELECTOR}
@@ -979,6 +1057,28 @@ Restore Data Component Test States
         ...    ${FEASTOPERATOR_CONTROLLER_MANAGER_DEPLOYMENT_NAME}
         ...    ${FEASTOPERATOR_CONTROLLER_MANAGER_LABEL_SELECTOR}
     END
+    ${dch_supported}=    Data Connect Hub DSC Component Is Supported
+    IF    ${dch_supported}
+        Set Component State    dataconnecthub    ${dataconnecthub_state}    ${DSC_NAME}
+        ${dataconnecthub_enabled}=    Evaluate    '${dataconnecthub_state}' in ('Managed', 'Unmanaged')
+        IF    ${dataconnecthub_enabled}
+            Wait For Resources To Be Available
+            ...    ${DATACONNECTHUB_CONTROLLER_MANAGER_DEPLOYMENT_NAME}
+            ...    ${DATACONNECTHUB_CONTROLLER_MANAGER_LABEL_SELECTOR}
+        ELSE
+            Wait For Resources To Be Removed
+            ...    ${DATACONNECTHUB_CONTROLLER_MANAGER_DEPLOYMENT_NAME}
+            ...    ${DATACONNECTHUB_CONTROLLER_MANAGER_LABEL_SELECTOR}
+        END
+    END
+
+Prepare Data Connect Hub Removed State Test
+    [Documentation]    Skip unsupported DSCs, then enable DCH before testing its removal.
+    Require Data Connect Hub DSC Component
+    Set DSC Component Managed State And Wait For Completion
+    ...    dataconnecthub
+    ...    ${DATACONNECTHUB_CONTROLLER_MANAGER_DEPLOYMENT_NAME}
+    ...    ${DATACONNECTHUB_CONTROLLER_MANAGER_LABEL_SELECTOR}
 
 Restore Kueue Initial State
     [Documentation]    Keyword to restore the initial state of the Kueue component. If the restored state is Unmanaged

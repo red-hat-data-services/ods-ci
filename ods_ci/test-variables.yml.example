@@ -80,6 +80,8 @@ COMPONENTS:
   kueue: Managed
   trainingoperator: Removed
   feastoperator: Removed
+  # DCH applications require PostgreSQL and dch-database-config.
+  # dataconnecthub: Managed
 PRODUCT: RHODS
 OPERATOR_NAME: rhods-operator
 INSTALL_TYPE: Cli

@@ -206,7 +206,7 @@ Save Changes In User Management Setting
 
 Auth CR Should Have Admin Groups
     [Documentation]  Verify the Auth CR lists exactly '@{admin_groups}' as adminGroups.
-    ...   Since RHOAI 3.5 the administrator/user groups live in the cluster wide "auth",
+    ...   Since RHOAI 3.5 the administrator/user groups live in the cluster wide "auth"
     ...   object (services.platform.opendatahub.io/v1alpha1 Auth) as proper lists, and
     ...   "OdhDashboardConfig.spec.groupsConfig" is frozen: it rejects any write with
     ...   "Can no longer modify group configurations here, see the Auth resource instead".

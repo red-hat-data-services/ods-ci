@@ -103,10 +103,14 @@ Launch Dashboard And Check User Management Option Is Available For The User
     ...    dashboard_url=${ODH_DASHBOARD_URL}  browser=${BROWSER.NAME}  browser_options=${BROWSER.OPTIONS}
     Verify Service Account Authorization Not Required
     IF    ${settings_should_be}
+        # The "What's new" tour modal is already up when the dashboard lands and its
+        # overlay intercepts pointer events, so it must be dismissed before navigating.
+        Dismiss Whats New Modal If Present
         # Wait up to 2 minutes as a workaround for bug RHOAIENG-11116
         Menu.Navigate To Page    Settings    User management    timeout=2m
         Wait Until Element Is Visible    ${ADMIN_GROUPS_SECTION}${ADD_GROUP_BUTTON}    timeout=10s
         Wait Until Element Is Visible    ${USER_GROUPS_SECTION}${ADD_GROUP_BUTTON}    timeout=10s
+        # The modal can also be raised again after the SPA route change.
         Dismiss Whats New Modal If Present
     ELSE
         Verify Cluster Settings Is Not Available

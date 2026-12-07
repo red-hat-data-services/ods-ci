@@ -41,8 +41,7 @@ Is OpenShift Login Visible
        # credentials form ("Log in to your account" / #inputUsername) within one timeout.
        ${login_xp} =    Catenate    SEPARATOR=
        ...    //body[contains(normalize-space(.), "Log in with")
-       ...    ${SPACE}or contains(normalize-space(.), "Log in to your account")
-       ...    ${SPACE}or contains(normalize-space(.), "Welcome to Red Hat OpenShift")]
+       ...    ${SPACE}or contains(normalize-space(.), "Log in to your account")]
        ...    |//input[@id="inputUsername"]
        ${login_prompt_visible} =  Run Keyword And Return Status
        ...    Wait Until Page Contains Element    xpath:${login_xp}    timeout=${timeout}

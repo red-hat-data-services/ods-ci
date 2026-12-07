@@ -41,15 +41,23 @@ Verify RHODS Accept Multiple Admin Groups And CRD Gets Updates
     ...    ${TEST_USER.USERNAME}
     ...    ${TEST_USER.PASSWORD}
     ...    ${TEST_USER.AUTH_TYPE}
-    Clear User Management Settings
     # Create a configmap and store both groups
     ${return_code}    ${cmd_output}=    Run And Return Rc And Output
     ...    oc create configmap ${USERGROUPS_CONFIG_MAP} -n ${UPGRADE_NS} --from-literal=adm_groups="['rhods-admins', 'rhods-users']" --from-literal=allwd_groups="['system:authenticated']"
     Should Be Equal As Integers     ${return_code}      0       msg=${cmd_output}
 
+    # Add desired groups before pruning extras so that a custom initial last-admin
+    # group becomes removable under RHOAI 3.5's minimum-one-group rule.
     Add OpenShift Groups To Data Science Administrators     rhods-admins    rhods-users
+    Prune Extra Groups From User Management Section
+    ...    ${ADMIN_GROUPS_SECTION}    rhods-admins    rhods-users
     Add OpenShift Groups To Data Science User Groups        system:authenticated
+    Prune Extra Groups From User Management Section
+    ...    ${USER_GROUPS_SECTION}    system:authenticated
     Save Changes In User Management Setting
+    # RHOAI 3.5 moved the groups out of OdhDashboardConfig into the Auth CR
+    Auth CR Should Have Admin Groups        rhods-admins    rhods-users
+    Auth CR Should Have Allowed Groups      system:authenticated
     [Teardown]      Dashboard Test Teardown
 
 Verify Custom Image Can Be Added

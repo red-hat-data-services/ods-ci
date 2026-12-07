@@ -21,6 +21,10 @@ Is OpenShift OAuth Login Prompt Visible
    RETURN  ${result}
 
 Is OpenShift Login Visible
+   [Documentation]    Detects whether an OpenShift OAuth login page is shown.
+   ...    A cluster with a single identity provider (e.g. only htpasswd) renders the
+   ...    username/password form directly, without the "Log in with <provider>" chooser,
+   ...    so both variants have to be accepted here.
    [Arguments]  ${timeout}=15s
    ${cluster_auth_value}=    Get Variable Value    ${CLUSTER_AUTH}    ${EMPTY}
    IF  "${cluster_auth_value}" == "oidc"
@@ -33,11 +37,14 @@ Is OpenShift Login Visible
            ...    Wait Until Page Contains    Sign in to your account  timeout=${timeout}
        END
    ELSE
+       # Single check covering both multi-IdP chooser ("Log in with") and single-IdP
+       # credentials form ("Log in to your account" / #inputUsername) within one timeout.
+       ${login_xp} =    Catenate    SEPARATOR=
+       ...    //body[contains(normalize-space(.), "Log in with")
+       ...    ${SPACE}or contains(normalize-space(.), "Log in to your account")]
+       ...    |//input[@id="inputUsername"]
        ${login_prompt_visible} =  Run Keyword And Return Status
-       ...    Wait Until Page Contains    Log in with    timeout=${timeout}
-       IF  ${login_prompt_visible}    RETURN    ${TRUE}
-       ${login_prompt_visible} =  Run Keyword And Return Status
-       ...    Wait Until Page Contains    Log in to your account    timeout=${timeout}
+       ...    Wait Until Page Contains Element    xpath:${login_xp}    timeout=${timeout}
    END
    IF  ${login_prompt_visible}    RETURN    ${TRUE}
    RETURN    ${login_prompt_visible}
@@ -55,8 +62,9 @@ Login To Openshift
     ...    expected string in the destination app.
     [Arguments]  ${ocp_user_name}  ${ocp_user_pw}  ${ocp_user_auth_type}
     # Wait until page is the Login page or the destination app
-    ${expected_text_list} =    Create List    Log in with    Administrator    Developer
-    ...    Projects    Sign in to your account    Sign in
+    ${expected_text_list} =    Create List    Log in with    Administrator    Developer    # robocop: disable:replace-create-with-var
+    ...    Projects    Sign in to your account    Sign in    Log in to your account
+    ...    Welcome to Red Hat OpenShift
     Wait Until Page Contains A String In List    ${expected_text_list}
     # Return if page is not the Login page (no login required)
     IF  "${ocp_user_auth_type}" == "oidc"

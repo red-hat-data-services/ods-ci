@@ -15,13 +15,15 @@ ${ADMIN_GROUPS_SECTION}=    //div[@data-testid="data-science-administrator-group
 ${ADMIN_GROUPS_LIST}=    ${ADMIN_GROUPS_SECTION}//div[@role="group" and @aria-label="Current selections"]
 ${USER_GROUPS_SECTION}=    //div[@data-testid="data-science-user-groups"]
 ${USER_GROUPS_LIST}=    ${USER_GROUPS_SECTION}//div[@role="group" and @aria-label="Current selections"]
+${GROUP_SETTING_SELECT_TOGGLE}=    //*[@data-testid="group-setting-select"]//button[@aria-expanded]
 ${SAVE_BUTTON}=    //button[contains(., "Save changes")]
+
 
 *** Keywords ***
 Add OpenShift Groups To Data Science Administrators
     [Documentation]  Add OpenShift Groups to Data Science administrators From RHODS Dashboard
     [Arguments]     @{admin_groups}
-    Click Button   ${ADMIN_GROUPS_SECTION}//button[contains(@aria-label, "Select the groups that contain all")]
+    Click Button   ${ADMIN_GROUPS_SECTION}${GROUP_SETTING_SELECT_TOGGLE}
     FOR    ${group}    IN    @{admin_groups}
         ${present}=    Run Keyword And Return Status    Element Should Be Visible
         ...    ${ADMIN_GROUPS_SECTION}//div[@data-testid="group-setting-select"]//ul//*[text()="${group}"]
@@ -34,7 +36,7 @@ Add OpenShift Groups To Data Science Administrators
 Add OpenShift Groups To Data Science User Groups
     [Documentation]  Add OpenShift Groups to Data Science User From RHODS Dashboard
     [Arguments]     @{user_groups}
-    Click Button   ${USER_GROUPS_SECTION}//button[contains(@aria-label, "Select the groups that contain all")]
+    Click Button   ${USER_GROUPS_SECTION}${GROUP_SETTING_SELECT_TOGGLE}
     FOR    ${group}    IN    @{user_groups}
         ${present}=    Run Keyword And Return Status    Element Should Be Visible
         ...      ${USER_GROUPS_SECTION}//div[@data-testid="group-setting-select"]//ul//*[text()="${group}"]
@@ -54,7 +56,9 @@ Launch Dashboard And Check User Management Option Is Available For The User
     IF    ${settings_should_be}
         # Wait up to 2 minutes as a workaround for bug RHOAIENG-11116
         Menu.Navigate To Page    Settings    User management    timeout=2m
-        Wait Until Element Is Visible    ${ADMIN_GROUPS_SECTION}//button[contains(@aria-label, "Select the groups that contain all")]    timeout=10s
+        Wait Until Element Is Visible
+        ...    ${ADMIN_GROUPS_SECTION}${GROUP_SETTING_SELECT_TOGGLE}
+        ...    timeout=10s
     ELSE
         Verify Cluster Settings Is Not Available
     END

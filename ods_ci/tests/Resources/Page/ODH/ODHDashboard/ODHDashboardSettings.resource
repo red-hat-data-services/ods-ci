@@ -301,9 +301,9 @@ Save Changes In Cluster Settings
     ...    waits until "Cluster settings changes saved" is shown
     Press Keys    None    ESC
     Scroll Element Into View    ${SAVE_BUTTON}
-    ${button_enabled}=    Run Keyword And Return Status
-    ...    Wait Until Element Is Enabled    ${SAVE_BUTTON}
-    IF    ${button_enabled}    Click Button    ${SAVE_BUTTON}
+    Wait Until Element Is Enabled    ${SAVE_BUTTON}
+    Click Button    ${SAVE_BUTTON}
+    Wait Until Page Contains    Cluster settings changes saved    timeout=15s
     # New setting applies after a few seconds, empirically >15s.
     # Sleep here to make sure it is applied.
     Sleep  30s

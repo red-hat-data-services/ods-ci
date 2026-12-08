@@ -56,8 +56,6 @@ Verify That The Operator Pod Does Not Get Stuck After Upgrade
 Operator Setup
     [Documentation]  Setup for the Operator tests
     RHOSi Setup
-    ${IS_SELF_MANAGED}=    Is RHODS Self-Managed
-    Set Suite Variable    ${IS_SELF_MANAGED}
     Gather Release Attributes From DSC And DSCI
     Set Expected Value For Release Name
 

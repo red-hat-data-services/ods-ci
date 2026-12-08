@@ -12,7 +12,6 @@ Resource            OCP.resource
 *** Variables ***
 @{PROTECTED_KEYWORDS}=      Login To RHODS Dashboard
 ...                         Launch Dashboard
-...                         Login to HCC
 ...                         Login to OCP
 ...                         Login to Openshift
 ...                         Login to Jupyterhub
@@ -20,7 +19,6 @@ Resource            OCP.resource
 ...                         Push Changes To Remote
 ...                         Commit Changes
 ...                         Push Some Changes To Repo
-...                         Decide OCM URL And Open Link
 ...                         Get Bearer Token
 ...                         Log In As RHODS Admin
 ...                         Log In As RHODS Basic User
@@ -42,7 +40,6 @@ Resource            OCP.resource
 ...                         Create Pipeline Server From CLI
 ${ODH_RELEASE_NAME}=     Open Data Hub
 ${RHOAI_SELFMANAGED_RELEASE_NAME}=      OpenShift AI Self-Managed
-${RHOAI_MANAGED_RELEASE_NAME}=      OpenShift AI Cloud Service
 ${RELEASE_NAME_ATTRIBUTE_PATH}=      .status.release.name
 ${RELEASE_VERSION_ATTRIBUTE_PATH}=      .status.release.version
 
@@ -82,14 +79,9 @@ Required Global Variables Should Exist
     Variable Should Exist    ${MODEL_REGISTRY_NAMESPACE}
 
 Fetch Cluster Type By Domain
-    [Documentation]    This Keyword outputs the kind of cluster depending on the console URL domain
-    ${matches}=    Get Regexp Matches    ${OCP_CONSOLE_URL}    rh-ods|rhaiseng
-    ${matches_len}=     Get Length      ${matches}
-    IF  '${matches_len}' == '0'
-        Set Global Variable    ${CLUSTER_TYPE}    managed
-    ELSE
-        Set Global Variable    ${CLUSTER_TYPE}    selfmanaged
-    END
+    [Documentation]    This Keyword outputs the kind of cluster. The managed service was removed in
+    ...    RHOAI 3.x, so a cluster is always self-managed.
+    Set Global Variable    ${CLUSTER_TYPE}    selfmanaged
 
 Assign Vars According To Product
     [Documentation]    Assign vars related to product
@@ -103,15 +95,10 @@ Assign Vars According To Product
         Set Suite Variable    ${OPERATOR_LABEL_SELECTOR}    name=rhods-operator
         Set Suite Variable    ${DASHBOARD_DEPLOYMENT_NAME}    rhods-dashboard
         Set Suite Variable    ${DASHBOARD_LABEL_SELECTOR}     app.kubernetes.io/part-of=rhods-dashboard
-        IF  "${CLUSTER_TYPE}" == "managed"
-            Set Suite Variable    ${OPERATOR_SUBSCRIPTION_NAME}     addon-managed-odh
-            Set Suite Variable    ${ADMIN_GROUPS}       dedicated-admins
-        ELSE
-            Set Suite Variable    ${OPERATOR_SUBSCRIPTION_NAME}     rhoai-operator-dev
-            Set Suite Variable    ${ADMIN_GROUPS}       rhods-admins', 'rhods-users
-            IF  "${INSTALL_TYPE}" == "OperatorHub"
-                Set Suite Variable    ${OPERATOR_SUBSCRIPTION_NAME}     rhods-operator
-            END
+        Set Suite Variable    ${OPERATOR_SUBSCRIPTION_NAME}     rhoai-operator-dev
+        Set Suite Variable    ${ADMIN_GROUPS}       rhods-admins', 'rhods-users
+        IF  "${INSTALL_TYPE}" == "OperatorHub"
+            Set Suite Variable    ${OPERATOR_SUBSCRIPTION_NAME}     rhods-operator
         END
         Set Suite Variable    ${MODEL_REGISTRY_NAMESPACE}    rhoai-model-registries
         ${CSV_NAME} =   Catenate    SEPARATOR=   ${OPERATOR_NAME}.     ${RHODS_VERSION}
@@ -159,15 +146,10 @@ Set Expected Value For Release Name
     [Documentation]    Sets the expected value for release.name attribute from the DSC and DSCI.
     ...                ODH community: Open Data Hub
     ...                ODH nightly (rhods-operator): OpenShift AI Self-Managed
-    ...                RHOAI managed: OpenShift AI Cloud Service
     ...                RHOAI selfmanaged: OpenShift AI Self-Managed
 
     IF    "${PRODUCT}" == "RHODS" or "${UPDATE_CHANNEL}" == "odh-stable"
-        IF     ${IS_SELF_MANAGED}
-             ${expected_release_name}=    Set Variable     ${RHOAI_SELFMANAGED_RELEASE_NAME}
-        ELSE
-             ${expected_release_name}=    Set Variable     ${RHOAI_MANAGED_RELEASE_NAME}
-        END
+        ${expected_release_name}=    Set Variable     ${RHOAI_SELFMANAGED_RELEASE_NAME}
     ELSE IF    "${PRODUCT}" == "ODH"
         ${expected_release_name}=    Set Variable     ${ODH_RELEASE_NAME}
     END

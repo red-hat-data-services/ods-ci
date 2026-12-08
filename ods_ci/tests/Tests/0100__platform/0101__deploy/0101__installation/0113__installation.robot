@@ -3,20 +3,12 @@ Documentation    Tests to verify that ODH in Openshift can be
 ...              installed from Dashboard
 Metadata         Version    0.0.1
 Resource         ../../../../Resources/Page/OCPDashboard/OCPDashboard.resource
-Resource         ../../../../Resources/Page/HybridCloudConsole/HCCLogin.robot
 Resource         ../../../../Resources/Common.robot
 Resource         ../../../../Resources/RHOSi.resource
 Resource         ../../../../Resources/ODS.robot
-Library          ../../../../../utils/scripts/ocm/ocm.py
-Library          ../../../../../libs/Helpers.py
 Library          SeleniumLibrary
 Suite Setup      Installation Suite Setup
 Suite Teardown   Installation Suite Teardown
-
-
-*** Variables ***
-${STAGE_URL}    https://console.dev.redhat.com/openshift
-${PROD_URL}     https://console.redhat.com/openshift
 
 
 *** Test Cases ***
@@ -26,21 +18,6 @@ Can Install ODH Operator
   Install ODH Operator
   ODH Operator Should Be Installed
 
-Verify User Can Access RHODS Documentation From OCM Console
-  [Documentation]   Checks user can access RHODS documentation from addon on OCM Console
-  [Tags]  ODS-1303
-  ...     Tier2
-  [Setup]   OCM Test Setup
-  Decide OCM URL And Open Link
-  Login To HCC  ${SSO.USERNAME}  ${SSO.PASSWORD}
-  Maybe Skip OCM Tour
-  Open Cluster By Name
-  Wait Until Page Contains Element    //div[@id="cl-details-top"]     20
-  Click Button      //button[@data-ouia-component-id="Add-ons"]
-  Wait Until Page Contains Element      //div[@data-ouia-component-id="card-addon-managed-odh"]     10
-  Click Element     //div[@data-ouia-component-id="card-addon-managed-odh"]
-  Page Should Contain Element       //div[@class="pf-l-flex pf-m-space-items-lg pf-m-column"]//a
-  Verify Documentation Is Accessible
 
 *** Keywords ***
 Installation Suite Setup
@@ -49,34 +26,3 @@ Installation Suite Setup
 
 Installation Suite Teardown
   Close All Browsers
-
-OCM Test Setup
-  [Documentation]   Setup for ODH in Openshift Installation Test Cases
-  Skip If RHODS Is Self-Managed
-  Open Browser   browser=${BROWSER.NAME}  options=${BROWSER.OPTIONS}
-
-Decide OCM URL And Open Link
-  [Documentation]   Decides OCM URL based on the OpenShift Console URL and open the URL.
-  ${cluster_type}=  Fetch ODS Cluster Environment
-  IF    "${cluster_type}" == "stage"
-        ${OCM_URL}=     Set Variable    ${STAGE_URL}
-  ELSE
-        ${OCM_URL}=     Set Variable    ${PROD_URL}
-  END
-  Go To     ${OCM_URL}
-
-Verify Documentation Is Accessible
-  [Documentation]   Checks documentation link is accessible.
-  ${link}=  Get Element Attribute   //div[@class="pf-l-flex pf-m-space-items-lg pf-m-column"]//a    href
-  ${status}=    Check HTTP Status Code    ${link}
-  IF  ${status}!=200      FAIL
-  ...     Documentation Is Not Accessible
-
-Grant Cluster Editor To User
-  [Documentation]    Grants Cluster Editor role on the cluster to a user so that it can initiate Addon installation
-  [Arguments]  ${username}
-  ${cluster_id} =     Get Cluster ID
-  ${subscription_id} =  Run
-  ...       ocm describe cluster ${cluster_id} --json | jq -r .subscription.id
-  Run       echo '{"account_username": "${username}", "role_id": "ClusterEditor"}' | ocm post /api/accounts_mgmt/v1/subscriptions/${subscription_id}/role_bindings
-

@@ -11,8 +11,6 @@ from robot.libraries.BuiltIn import BuiltIn
 from robotlibcore import keyword
 from semver import VersionInfo
 
-from ods_ci.utils.scripts.ocm.ocm import OpenshiftClusterManager
-
 
 class Helpers:
     """Custom keywords written in Python"""
@@ -53,69 +51,11 @@ class Helpers:
             return False
 
     @keyword
-    def install_rhoam_addon(self, cluster_name):
-        ocm_client = OpenshiftClusterManager()
-        ocm_client.cluster_name = cluster_name
-        result = ocm_client.install_rhoam_addon(exit_on_failure=False)
-        if not result:
-            self.BuiltIn.fail("Something got wrong while installing RHOAM. Check the logs")
-
-    @keyword
-    def uninstall_rhoam_using_addon_flow(self, cluster_name):
-        ocm_client = OpenshiftClusterManager()
-        ocm_client.cluster_name = cluster_name
-        ocm_client.uninstall_rhoam_addon(exit_on_failure=False)
-
-    @keyword
-    def get_cluster_name(self, cluster_identifier):
-        ocm_client = OpenshiftClusterManager()
-        # to manipulate ocm_describe on line 45
-        ocm_client.cluster_name = cluster_identifier
-        cluster_name = ocm_client.ocm_describe(jq_filter="--json | jq -r '.name'")
-        cluster_name = cluster_name.strip("\n")
-        return cluster_name
-
-    @keyword
-    def is_rhods_addon_installed(self, cluster_name):
-        ocm_client = OpenshiftClusterManager()
-        ocm_client.cluster_name = cluster_name
-        install_flag = ocm_client.is_addon_installed(addon_name="managed-odh")
-        return install_flag
-
-    @keyword
-    def uninstall_rhods_using_addon(self, cluster_name):
-        ocm_client = OpenshiftClusterManager()
-        ocm_client.cluster_name = cluster_name
-        ocm_client.uninstall_rhods()
-
-    @keyword
-    def update_notification_email_address(self, cluster_name, email_address, addon_name="managed-odh"):
-        """Update notification email for add-ons using OCM"""
-        ocm_client = OpenshiftClusterManager()
-        ocm_client.cluster_name = cluster_name
-        status = ocm_client.update_notification_email_address(addon_name, email_address, exit_on_failure=False)
-        if not status:
-            self.BuiltIn.fail("Unable to update notification email, Check if operator is installed via Add-on")
-
-    @keyword
     def convert_to_hours_and_minutes(self, seconds):
         """Converts seconds in hours and minutes"""
         m, _ = divmod(int(seconds), 60)
         h, m = divmod(m, 60)
         return h, m
-
-    @keyword
-    def install_isv_by_name(self, operator_name, channel, source="certified-operators"):
-        ocm_client = OpenshiftClusterManager()
-        ocm_client.install_openshift_isv(operator_name, channel, source, exit_on_failure=False)
-        if operator_name == "ovms":
-            status = ocm_client.wait_for_isv_installation_to_complete("openvino")
-        else:
-            status = ocm_client.wait_for_isv_installation_to_complete(operator_name)
-        if not status:
-            self.BuiltIn.fail(
-                "Unable to install the {} isv, Check if ISV subscription is created{}".format(operator_name, status)
-            )
 
     @keyword
     def parse_file_for_tolerations(self, filename):
@@ -138,22 +78,6 @@ class Helpers:
             else:
                 continue
         return tolerations
-
-    @keyword
-    def install_managed_starburst_addon(self, email_address, license, cluster_name):
-        ocm_client = OpenshiftClusterManager()
-        ocm_client.cluster_name = cluster_name
-        ocm_client.notification_email = email_address
-        license_escaped = license.replace('"', '\\"')
-        result = ocm_client.install_managed_starburst_addon(license=license_escaped, exit_on_failure=False)
-        if not result:
-            self.BuiltIn.fail("Something got wrong while installing Managed Starburst. Check the logs")
-
-    @keyword
-    def uninstall_managed_starburst_using_addon_flow(self, cluster_name):
-        ocm_client = OpenshiftClusterManager()
-        ocm_client.cluster_name = cluster_name
-        ocm_client.uninstall_managed_starburst_addon(exit_on_failure=False)
 
     @keyword
     def inference_comparison(self, expected, received, threshold=0.00001):

@@ -111,7 +111,6 @@ ${GITOPS_DEFAULT_REPO}=    ${EMPTY}
 ${HELM_CUSTOM_VALUES_FILE}=    ${EMPTY}
 @{HELM_SET_VALUES}=    @{EMPTY}
 ${COMPONENT_NAMES}=    ${EMPTY}
-${ORIGINAL_CLUSTER_TYPE}=    ${EMPTY}
 
 *** Keywords ***
 Install RHODS
@@ -119,18 +118,11 @@ Install RHODS
   ...    ${rhoai_version}=${EMPTY}    ${is_upgrade}=False
   Log    Start installing RHOAI with:\n\- cluster type: ${cluster_type}\n\- image_url: ${image_url}\n\- update_channel: ${UPDATE_CHANNEL}    console=yes    #robocop:disable
   Log    \- rhoai_version: ${rhoai_version}\n\- is_upgrade: ${is_upgrade}\n\- install_plan_approval: ${install_plan_approval}\n\- CATALOG_SOURCE: ${CATALOG_SOURCE}   console=yes    #robocop:disable
+  IF  "${cluster_type}" != "selfmanaged"
+      FAIL    Unsupported cluster_type "${cluster_type}": only selfmanaged is supported since RHOAI 3.x
+  END
   ${is_mapt_test_env} =    Evaluate    $TEST_ENV.endswith("_MAPT")
   IF    ${is_mapt_test_env}    Enable Cluster Monitoring For MAPT Environment
-  # Save original cluster type for future purpose
-  Set Suite Variable    ${ORIGINAL_CLUSTER_TYPE}    ${cluster_type}
-  Log    Saved original cluster type: "${ORIGINAL_CLUSTER_TYPE}"  console=yes
-  # From RHOAI 3.0 onwards, managed service is no longer supported.
-  # Force self-managed deployment when INSTALL_TYPE is "Cli" or "OperatorHub".
-  IF    "${INSTALL_TYPE}" in ["Cli", "OperatorHub"] and "${cluster_type}" == "managed"
-      Log    Forcing self-managed deployment: managed service is no longer supported from RHOAI 3.0 onwards    console=yes    #robocop:disable
-      ${cluster_type} =    Set Variable    selfmanaged
-      Set Suite Variable    ${cluster_type}    selfmanaged
-  END
   Assign Vars According To Product
   ${enable_new_observability_stack} =    Is New Observability Stack Enabled
   IF  "${INSTALL_TYPE}" == "Helm"
@@ -192,18 +184,6 @@ Install RHODS
           Wait For Installplan And Approve It    ${OPERATOR_NAMESPACE}    ${OPERATOR_NAME}    ${OPERATOR_SUBSCRIPTION_NAME}    ${rhoai_version}    #robocop:disable
       ELSE
            FAIL    Provided test environment and install type is not supported
-      END
-  ELSE IF   "${cluster_type}" == "managed"
-      ${is_cli_install_managed} =    Evaluate    "${INSTALL_TYPE}" in ["Cli", "Kustomize"]
-      IF  "${TEST_ENV}" in "${SUPPORTED_TEST_ENV}" and ${is_cli_install_managed} and "${UPDATE_CHANNEL}" == "odh-nightlies"
-          # odh-nightly is not build for Managed, it is only possible for Self-Managed
-          Set Global Variable    ${OPERATOR_NAMESPACE}    openshift-marketplace
-          Install RHODS In Self Managed Cluster Using CLI  ${image_url}
-          Set Global Variable    ${OPERATOR_NAME}         opendatahub-operator
-      ELSE IF  "${TEST_ENV}" in "${SUPPORTED_TEST_ENV}" and ${is_cli_install_managed}
-          Install RHODS In Managed Cluster Using CLI  ${image_url}
-      ELSE
-          FAIL    Provided test environment is not supported
       END
   END
   Wait Until Csv Is Ready    display_name=${csv_display_name}    operators_namespace=${OPERATOR_NAMESPACE}
@@ -335,6 +315,9 @@ Get Helm Path For Component
     RETURN    ${EMPTY}
 
 Verify RHODS Installation
+  IF  "${cluster_type}" != "selfmanaged"
+      FAIL    Unsupported cluster_type "${cluster_type}": the managed service was removed in RHOAI 3.x
+  END
 
   IF    "${UPDATE_CHANNEL}" == "odh-stable"
       Set Global Variable    ${DASHBOARD_APP_NAME}    rhods-dashboard
@@ -351,68 +334,33 @@ Verify RHODS Installation
 
   ${enable_new_observability_stack} =    Is New Observability Stack Enabled
 
-  IF   "${cluster_type}" == "managed"
-       IF   "${PRODUCT}" == "ODH" and "${UPDATE_CHANNEL}" != "odh-stable"
-            Apply DSCInitialization CustomResource    dsci_name=${DSCI_NAME}
-            Wait For DSCInitialization CustomResource To Be Ready
-            Apply DataScienceCluster CustomResource    dsc_name=${DSC_NAME}
-       ELSE
-            # If managed and RHOAI, we need to wait for the operator to create the DSCI and then patch it with
-            # the monitoring info in case the new obs stack flag is enabled
-            Wait Until Keyword Succeeds    6 min    0 sec
-            ...    Is Resource Present    DSCInitialization    ${DSCI_NAME}
-            ...    ${OPERATOR_NAMESPACE}      ${IS_PRESENT}
-            Wait Until Keyword Succeeds    6 min    0 sec
-            ...    Is Resource Present    Auth    auth
-            ...    ${OPERATOR_NAMESPACE}      ${IS_PRESENT}
-            Wait Until Keyword Succeeds    6 min    0 sec
-            ...    Is Resource Present    GatewayConfig    default-gateway
-            ...    ${OPERATOR_NAMESPACE}      ${IS_PRESENT}
-            Wait Until Keyword Succeeds    6 min    0 sec
-            ...    Is Resource Present    HardwareProfile    default-profile
-            ...    ${APPLICATIONS_NAMESPACE}      ${IS_PRESENT}
-            IF    ${enable_new_observability_stack}
-                    Patch DSCInitialization With Monitoring Info
-            END
-            Wait Until Keyword Succeeds    3 min    0 sec
-            ...    Is Resource Present    DataScienceCluster    ${DSC_NAME}
-            ...    ${OPERATOR_NAMESPACE}      ${IS_PRESENT}
-            Patch DSC With Model Cache Config
-
-       END
-  ELSE
-      IF  "${APPLICATIONS_NAMESPACE}" != "${DEFAULT_APPLICATIONS_NAMESPACE_RHOAI}" and "${APPLICATIONS_NAMESPACE}" != "${DEFAULT_APPLICATIONS_NAMESPACE_ODH}"
-          Create DSCI With Custom Namespaces
-      ELSE IF   "${UPDATE_CHANNEL}" != "odh-nightlies" and "${UPDATE_CHANNEL}" != "odh-stable" and "${PRODUCT}" == "ODH"
-            # this case is to handle ODH community, which needs to create the DSCI
-            Apply DSCInitialization CustomResource    dsci_name=${DSCI_NAME}
-            Wait For DSCInitialization CustomResource To Be Ready
-      END
-      Wait Until Keyword Succeeds    6 min    0 sec
-      ...    Is Resource Present    DSCInitialization    ${DSCI_NAME}
-      ...    ${OPERATOR_NAMESPACE}      ${IS_PRESENT}
-      Wait Until Keyword Succeeds    6 min    0 sec
-      ...    Is Resource Present    Auth    auth
-      ...    ${OPERATOR_NAMESPACE}      ${IS_PRESENT}
-      Wait Until Keyword Succeeds    6 min    0 sec
-      ...    Is Resource Present    GatewayConfig    default-gateway
-      ...    ${OPERATOR_NAMESPACE}      ${IS_PRESENT}
-      Wait Until Keyword Succeeds    6 min    0 sec
-      ...    Is Resource Present    HardwareProfile    default-profile
-      ...    ${APPLICATIONS_NAMESPACE}      ${IS_PRESENT}
-      IF    ${enable_new_observability_stack}
-          Patch DSCInitialization With Monitoring Info
-      END
-      Apply DataScienceCluster CustomResource    dsc_name=${DSC_NAME}
+  IF  "${APPLICATIONS_NAMESPACE}" != "${DEFAULT_APPLICATIONS_NAMESPACE_RHOAI}" and "${APPLICATIONS_NAMESPACE}" != "${DEFAULT_APPLICATIONS_NAMESPACE_ODH}"    #robocop:disable
+    Create DSCI With Custom Namespaces
+  ELSE IF   "${UPDATE_CHANNEL}" != "odh-nightlies" and "${UPDATE_CHANNEL}" != "odh-stable" and "${PRODUCT}" == "ODH"    #robocop:disable
+    # this case is to handle ODH community, which needs to create the DSCI
+    Apply DSCInitialization CustomResource    dsci_name=${DSCI_NAME}
+    Wait For DSCInitialization CustomResource To Be Ready
   END
+  Wait Until Keyword Succeeds    6 min    0 sec
+  ...    Is Resource Present    DSCInitialization    ${DSCI_NAME}
+  ...    ${OPERATOR_NAMESPACE}      ${IS_PRESENT}
+  Wait Until Keyword Succeeds    6 min    0 sec
+  ...    Is Resource Present    Auth    auth
+  ...    ${OPERATOR_NAMESPACE}      ${IS_PRESENT}
+  Wait Until Keyword Succeeds    6 min    0 sec
+  ...    Is Resource Present    GatewayConfig    default-gateway
+  ...    ${OPERATOR_NAMESPACE}      ${IS_PRESENT}
+  Wait Until Keyword Succeeds    6 min    0 sec
+  ...    Is Resource Present    HardwareProfile    default-profile
+  ...    ${APPLICATIONS_NAMESPACE}      ${IS_PRESENT}
+  IF    ${enable_new_observability_stack}
+      Patch DSCInitialization With Monitoring Info
+  END
+  Apply DataScienceCluster CustomResource    dsc_name=${DSC_NAME}
 
   IF  "${CLUSTER_AUTH}" == "oidc"
       Patch GatewayConfig With OIDC Info
       Configure OIDC Auth CR Groups
-  END
-
-  IF  "${ORIGINAL_CLUSTER_TYPE}" == "managed"
-      Patch GatewayConfig Disable Ingress
   END
 
   ${workbenches} =    Is Component Enabled    workbenches    ${DSC_NAME}
@@ -559,13 +507,6 @@ Verify RHODS Installation
       Log  Verified Applications NS: ${APPLICATIONS_NAMESPACE}  console=yes
   END
 
-  # Monitoring stack only deployed for managed, as modelserving monitoring stack is no longer deployed
-  IF  "${cluster_type}" == "managed"
-     Log To Console    Waiting for pod status in ${MONITORING_NAMESPACE}
-     Wait For Pods Status  namespace=${MONITORING_NAMESPACE}  timeout=600
-     Log  Verified Monitoring NS: ${MONITORING_NAMESPACE}  console=yes
-  END
-
 
 Verify Builds In Application Namespace
   Log  Verifying Builds  console=yes
@@ -606,13 +547,6 @@ Upgrade RHODS In Self Managed Cluster Using CLI
   Set Subscription Update Channel    ${OPERATOR_NAMESPACE}    ${UPDATE_CHANNEL}    ${OPERATOR_SUBSCRIPTION_NAME}
   Set Catalog Source Image    ${image_url}    cs_name=${CATALOG_SOURCE}
   Wait For Installplan And Approve It    ${OPERATOR_NAMESPACE}    ${OPERATOR_NAME}    ${OPERATOR_SUBSCRIPTION_NAME}    ${rhoai_version}    #robocop:disable
-
-Install RHODS In Managed Cluster Using CLI
-  [Documentation]   Install rhods on managed managed cluster using cli
-  [Arguments]     ${image_url}
-  ${return_code}    ${output}    Run And Return Rc And Output   cd ${EXECDIR}/${OLM_DIR} && ./setup.sh -t addon -u ${UPDATE_CHANNEL} -i ${image_url} -n ${OPERATOR_NAME} -p ${OPERATOR_NAMESPACE} -a ${APPLICATIONS_NAMESPACE} -m ${MONITORING_NAMESPACE}  #robocop:disable
-  Log To Console    ${output}
-  Should Be Equal As Integers   ${return_code}   0  msg=Error detected while installing RHODS
 
 Create Custom CatalogSource If Not Present
   [Documentation]    Creates a CatalogSource in a given namespace (default openshift-marketplace) if it doesn't already exist.
@@ -833,14 +767,6 @@ Patch OdhDashboardConfig Groups
     [Arguments]    ${admin_group}    ${allowed_group}
     ${rc}  ${output} =    Run And Return Rc And Output
     ...    oc patch OdhDashboardConfig odh-dashboard-config -n ${APPLICATIONS_NAMESPACE} --type merge -p '{"spec":{"groupsConfig":{"adminGroups":"${admin_group}","allowedGroups":"${allowed_group}"}}}'    #robocop:disable
-    Should Be Equal    "${rc}"    "0"   msg=${output}
-
-Patch GatewayConfig Disable Ingress
-    [Documentation]  Patches the GatewayConfig to disable ingress that is necessary in managed clusters
-    Log  Patching gatewayconfig to disable ingress in managed cluster  console=yes
-    ${gw_file_path} =    Set Variable    tasks/Resources/Files/gatewayconfig-patch-disable-ingress-payload.json
-    ${rc}   ${output} =    Run And Return Rc And Output
-    ...         oc patch gatewayconfig/default-gateway --patch-file="${gw_file_path}" --type merge    #robocop:disable
     Should Be Equal    "${rc}"    "0"   msg=${output}
 
 Wait For DSCInitialization CustomResource To Be Ready
@@ -2084,20 +2010,6 @@ Add Node Names To Model Cache Yaml
             Should Be Equal As Integers    ${rc}    0    msg=Failed to add node ${node}: ${output}
         END
     END
-
-Patch DSC With Model Cache Config
-    [Documentation]    Patch existing DSC with modelCache (2 nodes, 1Gi). Used when DSC is
-    ...    created by the operator (managed) rather than via dsc_template.yml.
-    [Arguments]    ${dsc_name}=${DSC_NAME}
-    ${node_names} =    Get Worker Node Names For Model Cache
-    ${node_names_json} =    Evaluate
-    ...    json.dumps([n.strip() for n in """${node_names}""".splitlines() if n.strip()])    modules=json
-    Should Not Be Equal    ${node_names_json}    []    msg=No worker nodes found in the cluster
-    Log To Console    Patching DSC with modelCache (nodes: ${node_names_json})
-    ${rc}    ${output} =    Run And Return Rc And Output
-    ...    oc patch DataScienceCluster/${dsc_name} --type merge -p '{"spec":{"components":{"kserve":{"modelCache":{"cacheSize":"1Gi","managementState":"Managed","nodeNames":${node_names_json}}}}}}'    #robocop:disable
-    Log To Console    ${output}
-    Should Be Equal As Integers    ${rc}    0    msg=Error patching DSC with modelCache config: ${output}
 
 Configure MaaS Gateway API
     [Documentation]    Configure Gateway API for MaaS traffic routing

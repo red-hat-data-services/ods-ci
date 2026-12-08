@@ -26,6 +26,19 @@ spec:
         certConfig:
             name: ""
         enabled: true
+        # Required on OpenShift 5.0 / RHCOS 10: the operator's default driver
+        # image does not work on RHCOS 10 nodes, so repository/image/version
+        # must be pinned explicitly.
+        #
+        # Do NOT use 595.91.07 (the value in NVIDIA's install-guide example),
+        # 610.57.04, 580.173.02 or 580.196.11 - on x86_64 those images are
+        # missing /usr/bin/unzboot, which the OpenShift Driver Toolkit
+        # entrypoint copies out of the driver image, so the driver pod dies with
+        #   cp: cannot stat '/usr/bin/unzboot': No such file or directory
+        # See NVIDIA known issue "Driver Pods Fail on RHCOS 10 Nodes".
+        repository: nvcr.io/nvidia
+        image: driver
+        version: "595.112.07"
         kernelModuleConfig:
             name: <kernel_module_config>
         kernelModuleType: auto

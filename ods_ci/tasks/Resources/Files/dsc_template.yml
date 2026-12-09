@@ -36,6 +36,8 @@ spec:
       managementState: <modelregistry_value>
       instancesNamespace: <modelregistry_namespace>
     data:
+      dataConnectHub:
+        managementState: <dataconnecthub_value>
       featureStore:
         managementState: <feastoperator_value>
       dataRegistry:

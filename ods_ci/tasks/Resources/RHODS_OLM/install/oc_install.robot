@@ -24,6 +24,7 @@ ${DSCI_NAME} =    default-dsci
 ...    modelregistry
 ...    feastoperator
 ...    dataregistry
+...    dataconnecthub
 ...    ogx
 ...    mlflowoperator
 ...    modelsasservice
@@ -299,6 +300,9 @@ Get Helm Path For Component
     IF    "${component}" == "dataregistry"
         RETURN    components.data.dsc.dataRegistry.managementState
     END
+    IF    "${component}" == "dataconnecthub"
+        RETURN    components.data.dsc.dataConnectHub.managementState
+    END
     # workbenchesV2 is nested under workbenches. Leave the Helm value unset when
     # workbenchesv2 is absent from COMPONENT_NAMES so the chart default applies.
     IF    "${component}" == "workbenchesv2"
@@ -444,6 +448,12 @@ Verify RHODS Installation
     ...    label_selector=app.kubernetes.io/part-of=feastoperator
   END
 
+  ${dataconnecthub} =    Is Component Enabled    dataconnecthub    ${DSC_NAME}
+  IF    "${dataconnecthub}" == "true"
+    Wait For Deployment Replica To Be Ready    namespace=${APPLICATIONS_NAMESPACE}
+    ...    label_selector=app.kubernetes.io/name=dc-controller
+  END
+
   ${ogx} =     Is Component Enabled    ogx    ${DSC_NAME}
   IF    "${ogx}" == "true"
     Wait For Deployment Replica To Be Ready    namespace=${APPLICATIONS_NAMESPACE}
@@ -501,7 +511,7 @@ Verify RHODS Installation
     END
   END
 
-  IF    "${dashboard}" == "true" or "${workbenches}" == "true" or "${aipipelines}" == "true" or "${kserve}" == "true" or "${kueue}" == "true" or "${ray}" == "true" or "${trustyai}" == "true" or "${modelregistry}" == "true" or "${sparkoperator}" == "true" or "${aigateway}" == "true" or "${batchgateway}" == "true" or "${mcplifecycleoperator}" == "true" or "${dataregistry}" == "true"    # robocop: disable
+  IF    "${dashboard}" == "true" or "${workbenches}" == "true" or "${aipipelines}" == "true" or "${kserve}" == "true" or "${kueue}" == "true" or "${ray}" == "true" or "${trustyai}" == "true" or "${modelregistry}" == "true" or "${sparkoperator}" == "true" or "${aigateway}" == "true" or "${batchgateway}" == "true" or "${mcplifecycleoperator}" == "true" or "${dataregistry}" == "true" or "${dataconnecthub}" == "true"    # robocop: disable
       Log To Console    Waiting for pod status in ${APPLICATIONS_NAMESPACE}
       Wait For Pods Status  namespace=${APPLICATIONS_NAMESPACE}  timeout=600
       Log  Verified Applications NS: ${APPLICATIONS_NAMESPACE}  console=yes
@@ -1010,8 +1020,8 @@ Nested Component Should Not Be Enabled
 Get DSC Component Path
     [Documentation]    Maps a suite component name to its v3 .spec.components jq/jsonpath (leading dot).
     ...                The v3 DSC reorg renamed modelregistry->aiHub, feastoperator->data.featureStore,
-    ...                dataregistry->data.dataRegistry, and dashboard->dashboard.standard.
-    ...                workbenchesv2 is workbenches.workbenchesV2.
+    ...                dataregistry->data.dataRegistry, dataconnecthub->data.dataConnectHub,
+    ...                and dashboard->dashboard.standard. workbenchesv2 is workbenches.workbenchesV2.
     [Arguments]    ${component}
     IF    "${component}" == "modelregistry"
         RETURN    .spec.components.aiHub.managementState
@@ -1019,6 +1029,8 @@ Get DSC Component Path
         RETURN    .spec.components.data.featureStore.managementState
     ELSE IF    "${component}" == "dataregistry"
         RETURN    .spec.components.data.dataRegistry.managementState
+    ELSE IF    "${component}" == "dataconnecthub"
+        RETURN    .spec.components.data.dataConnectHub.managementState
     ELSE IF    "${component}" == "dashboard"
         RETURN    .spec.components.dashboard.standard.managementState
     ELSE IF    "${component}" == "workbenchesv2"
@@ -1031,8 +1043,9 @@ Get DSC Component Patch
     ...                An empty state removes the field when restoring the original DSC configuration.
     ...                Mirrors Get DSC Component Path: the v3 DSC reorg renamed
     ...                modelregistry->aiHub, feastoperator->data.featureStore,
-    ...                dataregistry->data.dataRegistry, and dashboard->dashboard.standard.
-    ...                workbenchesv2 is workbenches.workbenchesV2. An empty state clears that field.
+    ...                dataregistry->data.dataRegistry, dataconnecthub->data.dataConnectHub,
+    ...                and dashboard->dashboard.standard. workbenchesv2 is workbenches.workbenchesV2.
+    ...                An empty state clears that field.
     ...                All other components keep their flat name.
     ...                A flat .spec.components.${component}.managementState patch is silently
     ...                dropped for these renamed components on a v3-served DSC (RHOAIENG-101062).
@@ -1049,6 +1062,11 @@ Get DSC Component Patch
             RETURN    {"spec":{"components":{"data":{"dataRegistry":{"managementState":null}}}}}
         END
         RETURN    {"spec":{"components":{"data":{"dataRegistry":{"managementState":"${state}"}}}}}
+    ELSE IF    "${component}" == "dataconnecthub"
+        IF    "${state}" == "${EMPTY}"
+            RETURN    {"spec":{"components":{"data":{"dataConnectHub":{"managementState":null}}}}}
+        END
+        RETURN    {"spec":{"components":{"data":{"dataConnectHub":{"managementState":"${state}"}}}}}
     ELSE IF    "${component}" == "dashboard"
         RETURN    {"spec":{"components":{"dashboard":{"standard":{"managementState":"${state}"}}}}}
     ELSE IF    "${component}" == "workbenchesv2"
@@ -1064,7 +1082,8 @@ Get DSC Component Patch
 Is Component Enabled
     [Documentation]    Returns the enabled status of a single component (true/false).
     ...                Reads the DSC using the served CRD version. v3 maps modelregistry, feastoperator,
-    ...                dataregistry, and dashboard onto their reorganized paths. v2 reads flat component names.
+    ...                dataregistry, dataconnecthub, and dashboard onto their reorganized paths.
+    ...                v2 reads flat component names.
     [Arguments]    ${component}    ${dsc_name}=${DSC_NAME}
     ${jq_path} =    Get DSC Component Path    ${component}
     ${return_code}    ${output} =    Run And Return Rc And Output    oc get datasciencecluster ${dsc_name} -o json | jq '${jq_path} // "Removed"'  #robocop:disable

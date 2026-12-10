@@ -50,7 +50,7 @@ items:
 - apiVersion: v1
   kind: Secret
   metadata:
-    name: ibmcloud-creds
+    name: ${infrastructure_configurations}[hive_cluster_name]-ibmcloud-creds
     namespace: ${infrastructure_configurations}[hive_claim_ns]
   type: Opaque
   stringData:
@@ -67,7 +67,7 @@ items:
       ibmcloud:
         region: ${infrastructure_configurations}[ibmcloud_region]
         credentialsSecretRef:
-          name: ibmcloud-creds
+          name: ${infrastructure_configurations}[hive_cluster_name]-ibmcloud-creds
     provisioning:
       imageSetRef:
         name: ${infrastructure_configurations}[image_set]

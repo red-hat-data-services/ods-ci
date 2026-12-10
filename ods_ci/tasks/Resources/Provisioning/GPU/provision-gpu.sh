@@ -51,6 +51,13 @@ KUSTOMIZE_PATH="$PWD/tasks/Resources/Provisioning/Hive/GPU"
 MACHINESET_PATH="$KUSTOMIZE_PATH/base/source-machineset.yaml"
 PROVIDER_OVERLAY_DIR="$KUSTOMIZE_PATH/overlays/$PROVIDER"
 MACHINE_WAIT_TIMEOUT=10m
+
+if [[ -n "${GPU_AVAILABILITY_ZONE:-}" &&
+      ! "$GPU_AVAILABILITY_ZONE" =~ ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$ ]]; then
+  echo "Invalid GPU availability zone: $GPU_AVAILABILITY_ZONE"
+  exit 1
+fi
+
 # Check if existing machineset GPU already exists
 EXISTING_GPU_MACHINESET="$(oc get machinesets.machine.openshift.io -n openshift-machine-api -o jsonpath="{.items[?(@.metadata.annotations['machine\.openshift\.io/GPU']>'0')].metadata.name}")"
 if [[ -n "$EXISTING_GPU_MACHINESET" ]] ; then
@@ -58,20 +65,30 @@ if [[ -n "$EXISTING_GPU_MACHINESET" ]] ; then
   exit 0
 fi
 
-# Select the first machineset as a template for the GPU machineset
-SOURCE_MACHINESET=$(oc get machinesets.machine.openshift.io -n openshift-machine-api -o name | head -n1)
+# Select a source MachineSet with zone-specific networking when AWS zone is overridden.
+if [[ "$PROVIDER" == "AWS" && -n "${GPU_AVAILABILITY_ZONE:-}" ]]; then
+  SOURCE_MACHINESET_NAME=$(
+    oc get machinesets.machine.openshift.io -n openshift-machine-api -o json \
+      | GPU_AVAILABILITY_ZONE="$GPU_AVAILABILITY_ZONE" yq -r \
+          '.items[] | select(.spec.template.spec.providerSpec.value.placement.availabilityZone == strenv(GPU_AVAILABILITY_ZONE)) | .metadata.name' \
+      | head -n1
+  )
+  if [[ -z "$SOURCE_MACHINESET_NAME" ]]; then
+    echo "No AWS MachineSet found in availability zone: $GPU_AVAILABILITY_ZONE"
+    exit 1
+  fi
+  SOURCE_MACHINESET="machineset.machine.openshift.io/$SOURCE_MACHINESET_NAME"
+else
+  SOURCE_MACHINESET=$(oc get machinesets.machine.openshift.io -n openshift-machine-api -o name | head -n1)
+fi
+
+echo "Using source MachineSet: $SOURCE_MACHINESET"
 oc get -o yaml -n openshift-machine-api "$SOURCE_MACHINESET" > "$MACHINESET_PATH"
 
 # rename machine set in the template file
 OLD_MACHINESET_NAME=$(yq '.metadata.name' "$MACHINESET_PATH")
 NEW_MACHINESET_NAME=${OLD_MACHINESET_NAME/worker/gpu}
 sed -i'' -e "s/$OLD_MACHINESET_NAME/$NEW_MACHINESET_NAME/g" "$MACHINESET_PATH"
-
-if [[ -n "${GPU_AVAILABILITY_ZONE:-}" &&
-      ! "$GPU_AVAILABILITY_ZONE" =~ ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$ ]]; then
-  echo "Invalid GPU availability zone: $GPU_AVAILABILITY_ZONE"
-  exit 1
-fi
 
 if [[ "$PROVIDER" == "GCP" && "$INSTANCE_TYPE" == *"nvidia-"* ]] ; then
   # nvidia-* GPU attachment to n1 instance

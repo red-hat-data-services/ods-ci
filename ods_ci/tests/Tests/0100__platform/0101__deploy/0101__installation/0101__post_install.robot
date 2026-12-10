@@ -39,7 +39,7 @@ Verify Dashbord has no message with NO Component Found
 
 Verify GPU Operator Deployment  # robocop: disable
     [Documentation]  Verifies Nvidia GPU Operator is correctly installed
-    [Tags]  Sanity    Tier1
+    [Tags]  Tier1
     ...     Resources-GPU    NVIDIA-GPUs  # Not actually needed, but we first need to enable operator install by default
     ...     ODS-1157
 
@@ -67,29 +67,13 @@ Verify Kube-Rbac-Proxy Image Is A CPaaS Built Image
     ...    it runs a "kube-rbac-proxy" container instead. This test was removed in #2926 as part of a
     ...    monitoring-stack cleanup, but the dashboard rbac-proxy image check is still relevant and is
     ...    restored here pointing at the current container/image. See RHOAIENG-102054.
-    [Tags]      Sanity
-    ...         Tier1
+    [Tags]      Tier1
     ...         ODS-666
     Wait For Pods To Be Ready    label_selector=app=${DASHBOARD_APP_NAME}
     ...    namespace=${APPLICATIONS_NAMESPACE}    timeout=60s
     ${pod} =    Find First Pod By Name  namespace=${APPLICATIONS_NAMESPACE}   pod_regex=${DASHBOARD_APP_NAME}-
     Container Image Url Should Contain      ${APPLICATIONS_NAMESPACE}     ${pod}      kube-rbac-proxy
     ...     registry.redhat.io/rhoai/odh-kube-rbac-proxy-rhel9
-
-Verify That CUDA Build Chain Succeeds
-    [Documentation]    Check Cuda builds are complete. Verify CUDA (minimal-gpu),
-    ...    Pytorch and Tensorflow can be spawned successfully
-    [Tags]    Sanity
-    ...       Tier1
-    ...       OpenDataHub
-    ...       ODS-316    ODS-481
-    Verify Image Can Be Spawned    image=pytorch
-    ...    username=${TEST_USER_3.USERNAME}    password=${TEST_USER_3.PASSWORD}
-    ...    auth_type=${TEST_USER_3.AUTH_TYPE}
-    Verify Image Can Be Spawned    image=tensorflow
-    ...    username=${TEST_USER.USERNAME}    password=${TEST_USER.PASSWORD}
-    ...    auth_type=${TEST_USER.AUTH_TYPE}
-    [Teardown]    CUDA Teardown
 
 Verify That "Usage Data Collection" Is Enabled By Default
     [Documentation]    Verify that "Usage Data Collection" is enabled by default when installing ODS

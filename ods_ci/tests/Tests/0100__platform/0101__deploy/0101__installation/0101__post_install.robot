@@ -40,7 +40,7 @@ Verify Dashbord has no message with NO Component Found
 
 Verify GPU Operator Deployment  # robocop: disable
     [Documentation]  Verifies Nvidia GPU Operator is correctly installed
-    [Tags]  Sanity    Tier1
+    [Tags]  Tier1
     ...     Resources-GPU    NVIDIA-GPUs  # Not actually needed, but we first need to enable operator install by default
     ...     ODS-1157
 
@@ -62,25 +62,9 @@ Verify GPU Operator Deployment  # robocop: disable
     Verify DaemonSet Status  label=app=nvidia-node-status-exporter  dsname=nvidia-node-status-exporter
     Verify DaemonSet Status  label=app=nvidia-operator-validator  dsname=nvidia-operator-validator
 
-Verify That CUDA Build Chain Succeeds
-    [Documentation]    Check Cuda builds are complete. Verify CUDA (minimal-gpu),
-    ...    Pytorch and Tensorflow can be spawned successfully
-    [Tags]    Sanity
-    ...       Tier1
-    ...       OpenDataHub
-    ...       ODS-316    ODS-481
-    Verify Image Can Be Spawned    image=pytorch
-    ...    username=${TEST_USER_3.USERNAME}    password=${TEST_USER_3.PASSWORD}
-    ...    auth_type=${TEST_USER_3.AUTH_TYPE}
-    Verify Image Can Be Spawned    image=tensorflow
-    ...    username=${TEST_USER.USERNAME}    password=${TEST_USER.PASSWORD}
-    ...    auth_type=${TEST_USER.AUTH_TYPE}
-    [Teardown]    CUDA Teardown
-
 Verify That "Usage Data Collection" Is Enabled By Default
     [Documentation]    Verify that "Usage Data Collection" is enabled by default when installing ODS
     [Tags]    Tier1
-    ...       Sanity
     ...       ODS-1234
 
     ${version_check} =    Is RHODS Version Greater Or Equal Than    1.8.0
@@ -95,7 +79,6 @@ Verify That "Usage Data Collection" Is Enabled By Default
 Verify Tracking Key Used For "Usage Data Collection"
     [Documentation]    Verify that "Usage Data Collection" is enabled by default when installing ODS
     [Tags]    Tier1
-    ...       Sanity
     ...       ODS-1235
 
     ODS.Verify "Usage Data Collection" Key

@@ -609,9 +609,30 @@ Clone Repo
     Navigate Home (Root folder) In JupyterLab Sidebar File Browser
     Open With JupyterLab Menu    Git    Clone a Repository
     Input Text    //div[.="Clone a repo"]/../div[contains(@class, "jp-Dialog-body")]//input    ${repo_url}
+    Check Download The Repository Checkbox If On Disconnected Cluster
     # new/old git extensions versions have a different capitalization of "clone" (Clone v. CLONE). Use a translate
     # hack in the xpath to match in a case-insensitive way.
     Click Element    xpath://button/div[translate(text(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz') = 'clone']
+
+
+Check Download The Repository Checkbox If On Disconnected Cluster
+    [Documentation]    On a disconnected cluster the git repository is served by the bastion mirror, a dumb
+    ...    HTTP server that rejects the shallow clone (git clone --depth=1) the JupyterLab Git extension does
+    ...    by default ("fatal: dumb http transport does not support shallow capabilities", surfaced by the
+    ...    extension only as "Unhandled error"). Checking "Download the repository" makes the extension run a
+    ...    full git clone instead, which the mirror supports. Nothing is changed on connected clusters.
+    [Tags]    Private Keyword
+    ${is_disconnected} =    Is Disconnected Cluster
+    IF    not ${is_disconnected}
+        RETURN
+    END
+    ${download_label} =    Catenate    SEPARATOR=
+    ...    //div[.="Clone a repo"]/../div[contains(@class, "jp-Dialog-body")]
+    ...    //label[contains(@class, "jp-CredentialsBox-label-checkbox")][.//input[@id="download"]]
+    ${download_checkbox} =    Set Variable    ${download_label}//input[@id="download"]
+    Wait Until Page Contains Element    ${download_checkbox}    timeout=10s
+    Click Element    ${download_label}
+    Checkbox Should Be Selected    ${download_checkbox}
 
 
 Get Directory Name From Git Repo URL

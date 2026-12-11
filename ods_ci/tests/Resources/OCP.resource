@@ -577,6 +577,24 @@ Is Cluster Type Managed
         RETURN    ${FALSE}
     END
 
+Is Disconnected Cluster
+    [Documentation]    Find whether the cluster is disconnected (air-gapped) based on the OperatorHub
+    ...    "cluster" resource: disconnected clusters have all their default catalog sources disabled
+    ...    Returns ${TRUE} if the cluster is disconnected
+    ...    Returns ${FALSE} if the cluster is connected
+    ...
+    ...    Reference implementation: `is_disconnected_cluster` from opendatahub-tests,
+    ...    https://github.com/opendatahub-io/opendatahub-tests/blob/main/utilities/infra.py
+    ...    Mirrors its behavior so both test suites classify the cluster the same way.
+    ${rc}    ${output}=    Run And Return Rc And Output
+    ...    oc get operatorhub cluster -o jsonpath='{.spec.disableAllDefaultSources}'
+    Should Be Equal As Integers    ${rc}    0
+    IF    "${output}" == "true"
+        RETURN    ${TRUE}
+    ELSE
+        RETURN    ${FALSE}
+    END
+
 Is Test Enviroment ROSA-HCP
     [Documentation]    Find the test environment based on output of the infrastructure of the cluster
     ...    Returns ${TRUE} if test environment is ROSA_HCP

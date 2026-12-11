@@ -146,4 +146,7 @@ Select Pipeline Project By Name
     ${project_menu}=    Set Variable    xpath://*[@data-testid="project-selector-toggle"]
     Wait until Element is Visible    ${project_menu}   timeout=20
     Click Element    ${project_menu}
-    Click Element    xpath://*[@role="menuitem" and string()="${project_name}"]
+    ${menu_item}=    Set Variable    xpath://*[@role="menuitem" and string()="${project_name}"]
+    Wait until Element is Visible    ${menu_item}    timeout=20
+    Wait until Element is Enabled    ${menu_item}    timeout=20
+    Click Element    ${menu_item}

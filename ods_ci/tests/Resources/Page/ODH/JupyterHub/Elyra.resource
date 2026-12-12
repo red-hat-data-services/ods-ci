@@ -55,9 +55,12 @@ Patch Elyra Sample Pipeline Pip Index For Disconnected Cluster
     ...    oc cp ${patch_script} ${project_title}/${notebook_pod}:/tmp/patch_elyra_pipeline_pip_index.py
     Should Be Equal As Integers    ${rc}    0
     ...    msg=Could not copy ${patch_script} into ${notebook_pod}: ${output}
-    ${rc}    ${output} =    Run And Return Rc And Output
+    # One argument: OperatingSystem.Run And Return Rc And Output rejects a command split
+    # across two continuation lines (dryrun: expected 1 argument, got 2).
+    ${patch_command} =    Catenate
     ...    oc exec ${notebook_pod} -n ${project_title} -- python3 /tmp/patch_elyra_pipeline_pip_index.py
     ...    /opt/app-root/src/${pipeline_rel_path} ${pip_index_url} ${pip_trusted_host}
+    ${rc}    ${output} =    Run And Return Rc And Output    ${patch_command}
     Should Be Equal As Integers    ${rc}    0    msg=Could not patch the sample pipeline: ${output}
     Should Contain    ${output}    PIP_INDEX_URL=${pip_index_url}
     Log    ${output}    console=yes

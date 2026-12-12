@@ -38,7 +38,7 @@ Verify Pipelines Integration With Elyra When Using Standard Data Science Image
     [Documentation]    Verifies that a workbench using the Jupyter | Data Science | CPU | Python 3.12 Image can be used to
     ...    create and run a Pipeline
     [Tags]    Smoke    ODS-2197
-    [Timeout]    10m
+    [Timeout]    30m
     Verify Pipelines Integration With Elyra Running Hello World Pipeline Test
     ...    img=Jupyter | Data Science | CPU | Python 3.12
     ...    runtime_image=Runtime | Datascience | CPU | Python 3.12 | Latest
@@ -104,6 +104,8 @@ Verify Pipelines Integration With Elyra Running Hello World Pipeline Test     # 
     Clone Git Repository And Open    ${repo_url}
     ...    ods-ci-notebooks-main/notebooks/500__jupyterhub/pipelines/v2/elyra/disconnected/run-pipelines-on-data-science-pipelines/hello-generic-world.pipeline  # robocop: disable
     ...    workbench_title=elyra_${img}    project_title=${PRJ_TITLE}
+    Patch Elyra Sample Pipeline Pip Index For Disconnected Cluster    project_title=${PRJ_TITLE}
+    ...    pipeline_rel_path=ods-ci-notebooks-main/notebooks/500__jupyterhub/pipelines/v2/elyra/disconnected/run-pipelines-on-data-science-pipelines/hello-generic-world.pipeline  # robocop: disable
     Verify Hello World Pipeline Elements
     Set Runtime Image In All Nodes    runtime_image=${runtime_image}
     Run Pipeline    pipeline_name=${pipeline_name}
@@ -119,7 +121,7 @@ Verify Pipelines Integration With Elyra Running Hello World Pipeline Test     # 
     Menu.Navigate To Page    Develop & train    Pipelines    Pipeline definitions
     Select Pipeline Project By Name    ${PRJ_TITLE}
     Log    ${pipeline_run_name}
-    Verify Pipeline Run Is Completed    ${pipeline_run_name}    timeout=5m
+    Verify Pipeline Run Is Completed    ${pipeline_run_name}    timeout=15m
     ...    project_title=${PRJ_TITLE}    pipeline_name=${pipeline_name}
     [Teardown]    Verify Pipelines Integration With Elyra Teardown    ${img}
 

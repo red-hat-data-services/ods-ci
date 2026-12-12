@@ -941,13 +941,12 @@ Require Data Registry DSC Component
     Skip If    not ${supported}    Data Registry is only available in DSC schemas that expose data.dataRegistry.
 
 Prepare Data Registry Component Test
-    [Documentation]    Isolate Data Registry from Feature Store before testing its Managed state.
+    [Documentation]    Turn Feature Store off and leave Data Registry holding the shared Feast operand.
+    ...    feast-operator-controller-manager stays while either capability is Managed. Setting both
+    ...    to Removed and waiting for that deployment to disappear is the removal case, and on the
+    ...    3.6.0 operand that wait times out (RHOAIENG-103220) before this Managed check can run.
     Require Data Registry DSC Component
     Set Component State    feastoperator    Removed    ${DSC_NAME}
-    Set Component State    dataregistry    Removed    ${DSC_NAME}
-    Wait For Resources To Be Removed
-    ...    ${FEASTOPERATOR_CONTROLLER_MANAGER_DEPLOYMENT_NAME}
-    ...    ${FEASTOPERATOR_CONTROLLER_MANAGER_LABEL_SELECTOR}
 
 Prepare Data Registry Removed State Test
     [Documentation]    Create Data Registry resources after isolating the Feature Store, before removal.

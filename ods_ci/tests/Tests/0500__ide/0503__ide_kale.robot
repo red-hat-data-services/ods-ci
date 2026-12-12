@@ -115,7 +115,9 @@ Maybe Patch Workbench With Kale Default Base Image
     ...    Start Workbench wait covers it. No-op when ${KALE_DEFAULT_BASE_IMAGE} is unset
     ...    (connected clusters are unaffected).
     [Arguments]    ${workbench_title}    ${project_title}
-    ${kale_base_image}=    Get Variable Value    ${KALE_DEFAULT_BASE_IMAGE}    ${EMPTY}
+    # $name is required. ${name} is substituted before the keyword runs, so the
+    # image reference would be looked up as a variable and this would return empty.
+    ${kale_base_image}=    Get Variable Value    $KALE_DEFAULT_BASE_IMAGE    ${EMPTY}
     IF    '${kale_base_image}' == '${EMPTY}'    RETURN
     ${rc}    ${notebook_name}=    Run And Return Rc And Output
     ...    oc get notebook -n ${project_title} -o jsonpath='{.items[0].metadata.name}'
@@ -148,16 +150,19 @@ Maybe Patch Workbench With Kale Default Base Image
     # components (kale.utils.compute_pip_index_urls): without them every step
     # pip-installs its SDK deps from pypi.org - unreachable here (verified live:
     # launcher retrying /simple/protobuf against pypi.org from the step pod).
-    ${pip_index_url}=    Get Variable Value    ${PIP_INDEX_URL}    ${EMPTY}
-    ${pip_trusted_host}=    Get Variable Value    ${PIP_TRUSTED_HOST}    ${EMPTY}
+    ${pip_index_url}=    Get Variable Value    $PIP_INDEX_URL    ${EMPTY}
+    ${pip_trusted_host}=    Get Variable Value    $PIP_TRUSTED_HOST    ${EMPTY}
+    # env/- appends one object. A list in "value" is rejected by the API.
     ${patch}=    Catenate
     ...    oc patch notebook ${notebook_name} -n ${project_title} --type=json
     ...    -p='[{"op": "add", "path": "/spec/template/spec/containers/0/env/-",
-    ...    "value": [{"name": "KALE_DEFAULT_BASE_IMAGE", "value": "${kale_base_image}"},
-    ...    {"name": "KALE_PIP_INDEX_URLS", "value": "${pip_index_url}"},
-    ...    {"name": "KALE_PYPI_PROD_URL", "value": "${pip_index_url}"},
-    ...    {"name": "KALE_PIP_TRUSTED_HOSTS", "value": "${pip_trusted_host}"}]
-    ...    ]'
+    ...    "value": {"name": "KALE_DEFAULT_BASE_IMAGE", "value": "${kale_base_image}"}},
+    ...    {"op": "add", "path": "/spec/template/spec/containers/0/env/-",
+    ...    "value": {"name": "KALE_PIP_INDEX_URLS", "value": "${pip_index_url}"}},
+    ...    {"op": "add", "path": "/spec/template/spec/containers/0/env/-",
+    ...    "value": {"name": "KALE_PYPI_PROD_URL", "value": "${pip_index_url}"}},
+    ...    {"op": "add", "path": "/spec/template/spec/containers/0/env/-",
+    ...    "value": {"name": "KALE_PIP_TRUSTED_HOSTS", "value": "${pip_trusted_host}"}}]'
     ${rc}    ${output}=    Run And Return Rc And Output    ${patch}
     Should Be Equal As Integers    ${rc}    0    msg=Could not patch the notebook: ${output}
     Log    msg=KALE_DEFAULT_BASE_IMAGE=${kale_base_image} (set on the workbench via CLI)    console=yes

@@ -30,13 +30,13 @@ def main() -> int:
     def write_minimal_override(reason: str) -> None:
         os.makedirs(os.path.dirname(settings_file), exist_ok=True)
         override = {"defaultBaseImage": image_reference}
-        with open(settings_file, 'w') as f:
+        with open(settings_file, "w") as f:
             json.dump(override, f, indent=4)
-            f.write('\n')
-        print(f'{reason}; wrote minimal override: defaultBaseImage={image_reference}')
+            f.write("\n")
+        print(f"{reason}; wrote minimal override: defaultBaseImage={image_reference}")
 
     if not os.path.exists(settings_file):
-        write_minimal_override(f'created {settings_file}')
+        write_minimal_override(f"created {settings_file}")
         return 0
 
     with open(settings_file) as f:
@@ -46,21 +46,21 @@ def main() -> int:
     out = []
     replaced = False
     for line in lines:
-        if 'defaultBaseImage' in line and '"' in line:
+        if "defaultBaseImage" in line and '"' in line:
             lead = line[: line.index('"')]
             out.append(f'{lead}"defaultBaseImage": "{image_reference}",')
             replaced = True
         else:
             out.append(line)
     if not replaced:
-        write_minimal_override(f'defaultBaseImage line not found in {settings_file}')
+        write_minimal_override(f"defaultBaseImage line not found in {settings_file}")
         return 0
 
-    with open(settings_file, 'w') as f:
-        f.write('\n'.join(out) + '\n')
-    print(f'patched {settings_file}: defaultBaseImage={image_reference}')
+    with open(settings_file, "w") as f:
+        f.write("\n".join(out) + "\n")
+    print(f"patched {settings_file}: defaultBaseImage={image_reference}")
     return 0
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     sys.exit(main())

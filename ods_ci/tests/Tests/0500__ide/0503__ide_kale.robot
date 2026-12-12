@@ -121,10 +121,43 @@ Maybe Patch Workbench With Kale Default Base Image
     ...    oc get notebook -n ${project_title} -o jsonpath='{.items[0].metadata.name}'
     Should Be Equal As Integers    ${rc}    0
     ...    msg=Could not find the ${workbench_title} notebook in ${project_title}: ${notebook_name}
+
+    # The workbench image ships a Kale JupyterLab user-setting that takes precedence
+    # over the env var: user-settings/.../kale-settings.jupyterlab-settings sets
+    # defaultBaseImage to "ubi9/python-312" - unresolvable on the disconnected
+    # cluster. Rewrite it in place (the file lives on the workbench PVC) before
+    # the env-patch rollout restarts JupyterLab, so the fresh session compiles
+    # steps with the digested mirror image.
+    ${settings_path}=    Catenate    SEPARATOR=/
+    ...    /opt/app-root/src/.jupyter/lab/user-settings
+    ...    jupyterlab-kubeflow-kale/kale-settings.jupyterlab-settings
+    Wait Until Keyword Succeeds    18x    10s    Kale Workbench Pod Should Be Ready
+    ...    ${project_title}    ${notebook_name}
+    ${copy_cmd}=    Catenate
+    ...    oc cp tests/Resources/Files/patch_kale_default_base_image.py
+    ...    ${project_title}/${notebook_name}-0:/tmp/patch_kale_default_base_image.py
+    ${rc}    ${output}=    Run And Return Rc And Output    ${copy_cmd}
+    Should Be Equal As Integers    ${rc}    0    msg=Could not copy the settings helper: ${output}
+    ${patch_cmd}=    Catenate
+    ...    oc exec ${notebook_name}-0 -n ${project_title} -c ${notebook_name} --
+    ...    python3 /tmp/patch_kale_default_base_image.py ${settings_path} ${kale_base_image}
+    ${rc}    ${output}=    Run And Return Rc And Output    ${patch_cmd}
+    Should Be Equal As Integers    ${rc}    0    msg=Could not patch the Kale setting: ${output}
+    Log    msg=Kale defaultBaseImage setting patched to ${kale_base_image}    console=yes
+    # Also give the compiler the pip-mirror env vars it reads when generating
+    # components (kale.utils.compute_pip_index_urls): without them every step
+    # pip-installs its SDK deps from pypi.org - unreachable here (verified live:
+    # launcher retrying /simple/protobuf against pypi.org from the step pod).
+    ${pip_index_url}=    Get Variable Value    ${PIP_INDEX_URL}    ${EMPTY}
+    ${pip_trusted_host}=    Get Variable Value    ${PIP_TRUSTED_HOST}    ${EMPTY}
     ${patch}=    Catenate
     ...    oc patch notebook ${notebook_name} -n ${project_title} --type=json
     ...    -p='[{"op": "add", "path": "/spec/template/spec/containers/0/env/-",
-    ...    "value": {"name": "KALE_DEFAULT_BASE_IMAGE", "value": "${kale_base_image}"}}]'
+    ...    "value": [{"name": "KALE_DEFAULT_BASE_IMAGE", "value": "${kale_base_image}"},
+    ...    {"name": "KALE_PIP_INDEX_URLS", "value": "${pip_index_url}"},
+    ...    {"name": "KALE_PYPI_PROD_URL", "value": "${pip_index_url}"},
+    ...    {"name": "KALE_PIP_TRUSTED_HOSTS", "value": "${pip_trusted_host}"}]
+    ...    ]'
     ${rc}    ${output}=    Run And Return Rc And Output    ${patch}
     Should Be Equal As Integers    ${rc}    0    msg=Could not patch the notebook: ${output}
     Log    msg=KALE_DEFAULT_BASE_IMAGE=${kale_base_image} (set on the workbench via CLI)    console=yes

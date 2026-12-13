@@ -769,6 +769,121 @@ Patch DSCInitialization With Monitoring Info
     ${rc}   ${output}=    Run And Return Rc And Output
     ...         oc patch DSCInitialization/default-dsci -n ${OPERATOR_NAMESPACE} --patch-file="${file_path}monitoring-patch-payload.json" --type merge    #robocop:disable
     Should Be Equal    "${rc}"    "0"   msg=${output}
+    Recover Monitoring If CertManager Was Not Ready
+
+Recover Monitoring If CertManager Was Not Ready
+    [Documentation]    After enabling monitoring in the DSCI, checks the ProvisioningSucceeded condition.
+    ...    If it reports that cert-manager is not available, waits for the CertManager deployments
+    ...    to be available, restarts the OpenTelemetry operator webhook pods and waits for the
+    ...    monitoring stack to become ready.
+    [Arguments]    ${timeout}=10 min
+    ${status}    ${result} =    Run Keyword And Ignore Error
+    ...    Wait Until Keyword Succeeds    ${timeout}    10 sec    Get Settled DSCI Provisioning State
+    IF    $status == "FAIL"
+        Log To Console    DSCI ProvisioningSucceeded did not settle within ${timeout}, skipping cert-manager recovery
+        RETURN
+    END
+    IF    $result == "ready"    RETURN
+    Log To Console    DSCI reports cert-manager is not available, waiting for CertManager to be ready
+    Wait For CertManager Deployments To Be Available
+    Restart OpenTelemetry Webhook Pods
+    Wait Until Keyword Succeeds    ${timeout}    10 sec    Wait For Monitoring To Recover
+
+Wait For Monitoring To Recover
+    [Documentation]    Fails unless the DSCI and the Monitoring CR settle as ready. Get Settled DSCI
+    ...    Provisioning State returns the cert-manager state instead of failing, so it cannot be used
+    ...    directly with Wait Until Keyword Succeeds.
+    ${state} =    Get Settled DSCI Provisioning State
+    IF    $state != "ready"
+        FAIL    Monitoring did not recover after restarting the OpenTelemetry webhook pods: state=${state}
+    END
+
+Get Settled DSCI Provisioning State
+    [Documentation]    Returns "certmanager" if the DSCI ProvisioningSucceeded message reports that cert-manager
+    ...    is not available, or "ready" if the DSCI ProvisioningSucceeded is True and the Monitoring CR
+    ...    reflects the monitoring configuration requested in the DSCI and reports ProvisioningSucceeded=True
+    ...    for its own current generation. The DSCI conditions carry no observedGeneration, so a True left
+    ...    over from before the monitoring patch would otherwise look ready. Fails otherwise so callers can retry.
+    ${expected_error} =    Set Variable
+    ...    mTLS is enabled with useCertManager but cert-manager is not available
+    ${state}    ${message} =    Get DSCI Provisioning Condition
+    IF    $expected_error in $message    RETURN    certmanager
+    ${reflected} =    Monitoring CR Reflects DSCI Config
+    ${generation}    ${observed}    ${mon_state} =    Get Monitoring CR Provisioning State
+    ${is_current} =    Evaluate    $observed == $generation and $mon_state == "True"
+    IF    $state == "True" and $reflected and $is_current    RETURN    ready
+    FAIL    Monitoring config is not reconciled yet: DSCI state=${state}, config reflected=${reflected},
+    ...    Monitoring generation=${generation}, observedGeneration=${observed}, state=${mon_state}
+
+Get DSCI Provisioning Condition
+    [Documentation]    Returns the status and message of the DSCI ProvisioningSucceeded condition.
+    ${condition} =    Set Variable    .status.conditions[?(@.type=="ProvisioningSucceeded")]
+    ${rc}    ${out} =    Run And Return Rc And Output
+    ...    oc get DSCInitialization default-dsci -o jsonpath='{${condition}.status}|{${condition}.message}'
+    Should Be Equal As Integers    ${rc}    0    msg=${out}
+    ${state}    ${message} =    Split String    ${out}    separator=|    max_split=1
+    RETURN    ${state}    ${message}
+
+Get Monitoring CR Provisioning State
+    [Documentation]    Returns the Monitoring CR metadata.generation and the observedGeneration and status
+    ...    of its ProvisioningSucceeded condition (empty if not set yet).
+    ${condition} =    Set Variable    .status.conditions[?(@.type=="ProvisioningSucceeded")]
+    ${monitoring_cr} =    Set Variable    monitorings.services.platform.opendatahub.io default-monitoring
+    ${fields} =    Set Variable    {.metadata.generation}|{${condition}.observedGeneration}|{${condition}.status}
+    ${rc}    ${out} =    Run And Return Rc And Output
+    ...    oc get ${monitoring_cr} -o jsonpath='${fields}'
+    Should Be Equal As Integers    ${rc}    0    msg=${out}
+    ${generation}    ${observed}    ${state} =    Split String    ${out}    separator=|    max_split=2
+    RETURN    ${generation}    ${observed}    ${state}
+
+Monitoring CR Reflects DSCI Config
+    [Documentation]    Returns True if the Monitoring CR spec contains the managementState, metrics, traces and
+    ...    alerting configuration requested in the DSCI spec.monitoring. Defaults added by the operator are ignored.
+    ${rc}    ${dsci} =    Run And Return Rc And Output
+    ...    oc get DSCInitialization default-dsci -o jsonpath='{.spec.monitoring}'
+    Should Be Equal As Integers    ${rc}    0    msg=${dsci}
+    ${monitoring_cr} =    Set Variable    monitorings.services.platform.opendatahub.io default-monitoring
+    ${rc}    ${monitoring} =    Run And Return Rc And Output
+    ...    oc get ${monitoring_cr} -o jsonpath='{.spec}'
+    Should Be Equal As Integers    ${rc}    0    msg=${monitoring}
+    # Recursive subset check: every non-empty value requested in the DSCI must appear in the Monitoring CR spec
+    ${expression} =    Catenate    SEPARATOR=${SPACE}
+    ...    (lambda sub, want, have: sub(sub, want, have))(
+    ...    lambda sub, want, have: all(v == {} or (k in have and sub(sub, v, have[k]))
+    ...    for k, v in want.items()) if isinstance(want, dict) else want == have,
+    ...    {k: v for k, v in json.loads($dsci).items()
+    ...    if k in ("managementState", "metrics", "traces", "alerting")},
+    ...    json.loads($monitoring))
+    ${reflected} =    Evaluate    ${expression}    modules=json
+    RETURN    ${reflected}
+
+Wait For CertManager Deployments To Be Available
+    [Documentation]    Waits until the CertManager CR reports the controller, cainjector and webhook
+    ...    deployments as Available (status True).
+    [Arguments]    ${timeout}=10 min
+    FOR    ${operand}    IN    controller    cainjector    webhook
+        Wait Until Keyword Succeeds    ${timeout}    10 sec
+        ...    Check CertManager Condition Is True    cert-manager-${operand}-deploymentAvailable
+    END
+
+Check CertManager Condition Is True
+    [Documentation]    Fails unless the given condition type on the CertManager CR "cluster" has status True.
+    [Arguments]    ${condition_type}
+    ${rc}    ${out} =    Run And Return Rc And Output
+    ...    oc get certmanager cluster -o jsonpath='{.status.conditions[?(@.type=="${condition_type}")].status}'
+    Should Be Equal As Integers    ${rc}    0    msg=${out}
+    Should Be Equal    ${out}    True    msg=CertManager condition ${condition_type} is '${out}'
+
+Restart OpenTelemetry Webhook Pods
+    [Documentation]    Deletes the OpenTelemetry operator webhook pods so they get recreated, and waits
+    ...    for the recreated pods to be ready before returning.
+    [Arguments]    ${timeout}=600s
+    ${selector} =    Set Variable    app.kubernetes.io/name=opentelemetry-operator,app.kubernetes.io/component=webhook
+    ${rc}    ${out} =    Run And Return Rc And Output
+    ...    oc delete pod -n ${TELEMETRY_NS} -l ${selector}
+    Should Be Equal As Integers    ${rc}    0    msg=${out}
+    Log To Console    ${out}
+    Wait For Pods To Be Ready    label_selector=${selector}    namespace=${TELEMETRY_NS}    timeout=${timeout}
 
 Patch GatewayConfig With OIDC Info
     [Documentation]  Patches the GatewayConfig with values necessary for external OIDC

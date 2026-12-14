@@ -1370,13 +1370,19 @@ Get Node Architecture
     RETURN    ${unique_archs}[0]
 
 Install Agent Sandbox Operator Via Cli
-    [Documentation]    Install Red Hat build of Agent Sandbox Operator via CLI.
-    ...                Skips non-amd64 nodes (arm64, s390x, ppc64le) because the published controller is amd64-only.
-    ...                Architecture comes from the node, not ARCH_TYPE.
-    ...                Skips, with a warning, when the operator is not published in OperatorHub yet.
+    [Documentation]    Install upstream Agent Sandbox on ARM64 workers, or the Red Hat operator on AMD64.
+    ...                Skip the Red Hat operator with a warning when it is absent from OperatorHub.
     ${node_arch} =    Get Node Architecture
-    IF    '${node_arch}' != 'amd64'
-        Log    Skipping agent-sandbox-operator on ${node_arch} (controller image is amd64-only)    console=yes
+    IF    $node_arch == 'arm64'
+        Clone OLM Install Repo
+        ${rc} =    Run And Watch Command
+        ...    bash "${EXECDIR}/${OLM_DIR}/install-upstream-agent-sandbox.sh"
+        ...    timeout=10 min
+        Should Be Equal As Integers    ${rc}    0    msg=Failed to install upstream Agent Sandbox
+        RETURN
+    END
+    IF    $node_arch != 'amd64'
+        Log    Skipping Agent Sandbox on unsupported worker architecture ${node_arch}    console=yes
         RETURN
     END
     ${is_installed} =    Check If Operator Is Installed Via CLI    ${AGENT_SANDBOX_OP_NAME}

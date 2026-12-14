@@ -38,7 +38,7 @@ Verify Pipelines Integration With Elyra When Using Standard Data Science Image
     [Documentation]    Verifies that a workbench using the Jupyter | Data Science | CPU | Python 3.12 Image can be used to
     ...    create and run a Pipeline
     [Tags]    Smoke    ODS-2197
-    [Timeout]    30m
+    [Timeout]    10m
     Verify Pipelines Integration With Elyra Running Hello World Pipeline Test
     ...    img=Jupyter | Data Science | CPU | Python 3.12
     ...    runtime_image=Runtime | Datascience | CPU | Python 3.12 | Latest

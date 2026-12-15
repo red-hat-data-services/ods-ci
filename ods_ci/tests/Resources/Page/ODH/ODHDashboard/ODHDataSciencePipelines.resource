@@ -211,7 +211,7 @@ Do Select Pipeline Project By Name
     ${item_xp}=    Set Variable    xpath://*[@role="menuitem" and normalize-space(.)="${project_name}"]
     Wait Until Element Is Visible    ${project_menu}    timeout=20
     ${current}=    Get Text    ${project_menu}
-    IF    $current.strip() == $project_name
+    IF    $project_name in $current
         RETURN
     END
     Click Element    ${project_menu}

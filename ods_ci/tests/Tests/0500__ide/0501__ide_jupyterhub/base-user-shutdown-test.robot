@@ -37,7 +37,7 @@ Launch Notebook And Go Back To Control Panel Window
     [Documentation]    Spawns a notebook server, opens it in a new tab, and Switches
     ...    back to the dashboard control panel
     ${handle} =    Switch Window    CURRENT
-    Select Notebook Image    minimal-notebook
+    Select Notebook Image    jupyter-universal-notebook
     Select Hardware Profile    default-profile
     Spawn Notebook    same_tab=${False}
     Switch Window    ${handle}

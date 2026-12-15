@@ -32,7 +32,7 @@ Can Login to Jupyterhub
 Can Spawn Notebook
     [Tags]    ODS-901    ODS-903
     Fix Spawner Status
-    Spawn Notebook With Arguments    image=minimal-notebook
+    Spawn Notebook With Arguments    image=jupyter-universal-notebook
 
 Can Launch Python3 Smoke Test Notebook
     [Tags]    ODS-905    ODS-907    ODS-913    ODS-914    ODS-915    ODS-916    ODS-917    ODS-918    ODS-919

@@ -31,18 +31,18 @@ ${ENVS_LIST} =    ${NONE}
 
 
 *** Test Cases ***
-Verify Pipelines Integration With Kale When Using Standard Data Science Image
-    [Documentation]    Verifies that a workbench using the Jupyter | Data Science | CPU | Python 3.12 Image can be used to
+Verify Pipelines Integration With Kale When Using Jupyter CPU Image
+    [Documentation]    Verifies that a workbench using the Jupyter | CPU | Python 3.12 Image can be used to
     ...    compile and run a Kale pipeline from an annotated notebook
     [Tags]    Smoke
     [Timeout]    25m
     Verify Pipelines Integration With Kale Running Candies Pipeline Test
-    ...    img=Jupyter | Data Science | CPU | Python 3.12
-    ...    pipeline_name=standard-data-science-candies-pipeline
+    ...    img=Jupyter | CPU | Python 3.12
+    ...    pipeline_name=jupyter-cpu-candies-pipeline
     ...    workbench_timeout=600s
 
-Verify Pipelines Integration With Kale When Using Standard Data Science Based Images
-    [Documentation]    Verifies that a workbench using an image based on the Jupyter | Data Science | CPU | Python 3.12 Image
+Verify Pipelines Integration With Kale When Using Jupyter CUDA Image
+    [Documentation]    Verifies that a workbench using the Jupyter | CUDA | Python 3.12 Image
     ...    can be used to compile and run a Kale pipeline from an annotated notebook
     ...    Note: Kale must be installed in the workbench image under test
     ...    Note: this is a templated test case
@@ -50,9 +50,7 @@ Verify Pipelines Integration With Kale When Using Standard Data Science Based Im
     [Template]    Verify Pipelines Integration With Kale Running Candies Pipeline Test
     [Tags]    Tier1
     [Timeout]    40m
-    Jupyter | PyTorch | CUDA | Python 3.12       pytorch-candies-pipeline      600s
-    Jupyter | TensorFlow | CUDA | Python 3.12    tensorflow-candies-pipeline   600s
-    Jupyter | TrustyAI | CPU | Python 3.12       trustyai-candies-pipeline     600s
+    Jupyter | CUDA | Python 3.12    jupyter-cuda-candies-pipeline    600s
 
 
 *** Keywords ***

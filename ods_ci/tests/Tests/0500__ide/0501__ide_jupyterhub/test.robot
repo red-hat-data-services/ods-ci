@@ -30,8 +30,8 @@ Can Spawn Notebook
     [Tags]  Smoke
     ...     ODS-1808
     Fix Spawner Status
-    Select Notebook Image  science-notebook
-    Select Notebook Image  minimal-notebook
+    Select Notebook Image  jupyter-universal-notebook
+    Select Notebook Image  jupyter-universal-notebook
     Select Hardware Profile    default-profile
     Remove All Spawner Environment Variables
     # Cannot set number of required GPUs on clusters without GPUs anymore

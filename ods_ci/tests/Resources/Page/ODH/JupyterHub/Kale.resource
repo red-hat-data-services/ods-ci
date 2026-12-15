@@ -403,29 +403,6 @@ Wait For Kale Deploy To Complete
         Fail    Kale pipeline compile/run failed — see screenshot and Kale deploy progress in the sidebar
     END
 
-Select Kale Pipeline Project By Name
-    [Documentation]    Selects ${project_name} in the dashboard Pipelines project selector
-    [Arguments]    ${project_name}
-    Wait Until Keyword Succeeds    5x    2s
-    ...    Do Select Kale Pipeline Project By Name    ${project_name}
-
-Do Select Kale Pipeline Project By Name
-    [Documentation]    Single attempt to select a project from the Pipelines project selector
-    [Arguments]    ${project_name}
-    ${project_menu}=    Set Variable    xpath://*[@data-testid="project-selector-toggle"]
-    Wait Until Element Is Visible    ${project_menu}    timeout=20
-    ${current}=    Get Text    ${project_menu}
-    IF    '${project_name}' in '''${current}'''
-        RETURN
-    END
-    Click Element    ${project_menu}
-    Wait Until Page Contains Element
-    ...    xpath://*[@role="menuitem" and normalize-space(.)="${project_name}"]
-    ...    timeout=10s
-    Click Element    xpath://*[@role="menuitem" and normalize-space(.)="${project_name}"]
-    Wait Until Keyword Succeeds    5x    1s
-    ...    Element Should Contain    ${project_menu}    ${project_name}
-
 Verify Kale Pipeline Run Is Completed
     [Documentation]    Waits until the Kale-submitted run appears on Develop & train > Pipelines > Runs
     ...    and reaches a successful end state. Kept in Kale.resource so shared Pipelines keywords

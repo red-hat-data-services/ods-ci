@@ -133,14 +133,3 @@ Verify Hello World Pipeline Elements
     Page Should Contain Element    xpath=${SVG_CANVAS}${SVG_INTERACTABLE}${SVG_PIPELINE_NODES}${SVG_SINGLE_NODE}//span[.="part-1---data-cleaning.ipynb"]  # robocop: disable
     Page Should Contain Element    xpath=${SVG_CANVAS}${SVG_INTERACTABLE}${SVG_PIPELINE_NODES}${SVG_SINGLE_NODE}//span[.="part-2---data-analysis.ipynb"]  # robocop: disable
     Page Should Contain Element    xpath=${SVG_CANVAS}${SVG_INTERACTABLE}${SVG_PIPELINE_NODES}${SVG_SINGLE_NODE}//span[.="part-3---time-series-forecasting.ipynb"]  # robocop: disable
-
-Select Pipeline Project By Name
-    [Documentation]    Select the project by project name
-    [Arguments]    ${project_name}
-    ${project_menu}=    Set Variable    xpath://*[@data-testid="project-selector-toggle"]
-    Wait until Element is Visible    ${project_menu}   timeout=20
-    Click Element    ${project_menu}
-    ${menu_item}=    Set Variable    xpath://*[@role="menuitem" and string()="${project_name}"]
-    Wait until Element is Visible    ${menu_item}    timeout=20
-    Wait until Element is Enabled    ${menu_item}    timeout=20
-    Click Element    ${menu_item}

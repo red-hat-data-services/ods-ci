@@ -44,14 +44,16 @@ Verify Pipelines Integration With Elyra When Using Jupyter CPU Image
     ...    runtime_image=Runtime | CPU | Python 3.12 | Latest
     ...    pipeline_name=jupyter-cpu-pipeline
 
-Verify Pipelines Integration With Elyra When Using Jupyter CUDA Image
-    [Documentation]    Verifies that a workbench using the Jupyter | CUDA | Python 3.12 Image
-    ...    can be used to create and run a Pipeline
+Verify Pipelines Integration With Elyra When Using Jupyter Images With Elyra
+    [Documentation]    Verifies that workbenches using Jupyter images that ship Elyra
+    ...    (Jupyter | CPU and Jupyter | CUDA) can create and run a Pipeline
+    ...    Note: Code Server is excluded — it has no JupyterLab/Elyra.
     ...    Note: this a templated test case
     ...    (more info at https://robotframework.org/robotframework/latest/RobotFrameworkUserGuide.html#test-templates)
     [Template]    Verify Pipelines Integration With Elyra Running Hello World Pipeline Test
     [Tags]        Tier1    ODS-2271
     [Timeout]     40m
+    Jupyter | CPU | Python 3.12     Runtime | CPU | Python 3.12 | Latest     jupyter-cpu-pipeline     600s
     Jupyter | CUDA | Python 3.12    Runtime | CUDA | Python 3.12 | Latest    jupyter-cuda-pipeline    600s
 
 

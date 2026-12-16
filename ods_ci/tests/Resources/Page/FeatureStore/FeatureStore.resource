@@ -87,9 +87,21 @@ Run Feast Operator E2E Test
     END
 
 Run Feast Operator Upgrade Test
-    [Documentation]   Run feast operator Upgrade test
+    [Documentation]   Run feast operator Upgrade test.
+    ...    On disconnected, pass MinIO endpoint and pod CA path
+    ...    (/etc/pki/tls/custom-certs/odh-ca-bundle.crt); leave empty on connected AWS.
     [Arguments]   ${TEST_NAME}
     Log To Console    "Running feature-store operator Upgrade test: ${TEST_NAME}"
+    ${s3_ca_pem}=    Evaluate    $S3.get("AWS_CA_BUNDLE", "")
+    ${s3_endpoint}=    Evaluate    $S3.get("AWS_DEFAULT_ENDPOINT", "")
+    ${feast_s3_endpoint}=    Set Variable    ${EMPTY}
+    ${feast_aws_ca_bundle}=    Set Variable    ${EMPTY}
+    # Disconnected signal: MinIO PEM present and/or endpoint is not public AWS S3.
+    IF    $s3_ca_pem or ($s3_endpoint and "amazonaws.com" not in $s3_endpoint.lower())
+        ${feast_s3_endpoint}=    Set Variable    ${s3_endpoint}
+        # Path inside Feast pods (operator mounts odh-trusted-ca-bundle); not PEM text.
+        ${feast_aws_ca_bundle}=    Set Variable    /etc/pki/tls/custom-certs/odh-ca-bundle.crt
+    END
     ${command}=    Set Variable    cd ${FEATURE-STORE_DIR}/infra/feast-operator && git fetch origin && git checkout ${FEATURE-STORE-RELEASE-TAG} && git branch && go test -timeout 10m ./test/e2e_rhoai/ -v -ginkgo.focus=${TEST_NAME}
     ${result}=    Run Process    ${command}
     ...    shell=true
@@ -99,6 +111,9 @@ Run Feast Operator Upgrade Test
     ...    env:AWS_SECRET_ACCESS_KEY=${S3.AWS_SECRET_ACCESS_KEY}
     ...    env:AWS_DEFAULT_REGION=${S3.BUCKET_1.REGION}
     ...    env:AWS_S3_BUCKET=${S3.BUCKET_1.NAME}
+    ...    env:FEAST_S3_ENDPOINT_URL=${feast_s3_endpoint}
+    ...    env:AWS_DEFAULT_ENDPOINT=${feast_s3_endpoint}
+    ...    env:AWS_CA_BUNDLE=${feast_aws_ca_bundle}
     ...    stderr=STDOUT
     Log To Console    ${result.stdout}
     IF    ${result.rc} != 0

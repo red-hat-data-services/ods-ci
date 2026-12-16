@@ -59,18 +59,14 @@ Uninstall RHODS In Self Managed Cluster Using CLI
 
 Uninstall RHODS In Self Managed Cluster Using GitOps
     [Documentation]    Use the cleanup mode and GitOps repository from provisioning.
-    ${cleanup_type} =    Set Variable If    $INSTALL_TYPE == 'Helm'    helm    gitops-cli-dependencies
-    ${release} =    Set Variable If    $PRODUCT == 'ODH'    odh    rhoai
-    ${branch} =    Get Variable Value    ${GITOPS_REPO_BRANCH}    ${GITOPS_DEFAULT_REPO_BRANCH}
-    ${repo} =    Get Variable Value    ${GITOPS_REPO_URL}    ${GITOPS_DEFAULT_REPO}
-    @{gitops_args} =    Create List
-    IF    $branch
-        Append To List    ${gitops_args}    -b    ${branch}
-    END
-    IF    $repo
-        Append To List    ${gitops_args}    -r    ${repo}
-    END
-    ${result} =    Run Process    bash    cleanup.sh    -t    ${cleanup_type}    @{gitops_args}
+    ${cleanup_type}    Set Variable If    $INSTALL_TYPE == 'Helm'    helm    gitops-cli-dependencies
+    ${release}    Set Variable If    $PRODUCT == 'ODH'    odh    rhoai
+    ${branch}    Get Variable Value    ${GITOPS_REPO_BRANCH}    ${GITOPS_DEFAULT_REPO_BRANCH}
+    ${repo}    Get Variable Value    ${GITOPS_REPO_URL}    ${GITOPS_DEFAULT_REPO}
+    @{gitops_args}    Create List
+    IF    $branch    Append To List    ${gitops_args}    -b    ${branch}
+    IF    $repo    Append To List    ${gitops_args}    -r    ${repo}
+    ${result}    Run Process    bash    cleanup.sh    -t    ${cleanup_type}    @{gitops_args}
     ...    cwd=${EXECDIR}/${OLM_DIR}    env:HELM_RELEASE=${release}    stderr=STDOUT
     ...    timeout=30 min    on_timeout=terminate
     Should Be Equal As Integers    ${result.rc}    0    msg=GitOps cleanup failed: ${result.stdout}

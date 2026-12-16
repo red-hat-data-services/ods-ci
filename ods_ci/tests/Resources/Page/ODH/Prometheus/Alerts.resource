@@ -37,6 +37,13 @@ Verify Number Of Alerting Rules
     ...    msg=Number of alerting rules doesn't match, actual '${actual_count}', expected '${expected_count}'
 
 # Grouped checks per rule group
+# NOTE: the "Alerts Are Not Firing" helpers below use legacy monitoring stack alert names
+# (multiwindow burn rate suffixes). Their only caller, the post install test
+# "Verify No Alerts Are Firing After Installation Except For DeadManSnitch", is skipped when
+# ENABLE_NEW_OBSERVABILITY_STACK is true (see RHAI-150922: the 2.25 new stack deploys no
+# DeadManSnitch watchdog and its probe/recording rules reference legacy scrape jobs, so alert
+# states cannot be asserted yet). Gate these helpers on the new stack in the same way the
+# severity checks in 0102__alerts.robot are gated when alert-state assertions are re-enabled.
 Verify "CodeFlare Operator Probe Success Burn Rate" Alerts Are Not Firing And Continue On Failure
     [Documentation]    Verifies that alert "CodeFlare Operator Probe Success Burn Rate" is not firing
     ...     for all alert durations

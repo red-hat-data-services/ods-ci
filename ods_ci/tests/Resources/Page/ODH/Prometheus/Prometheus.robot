@@ -384,8 +384,8 @@ Set Prometheus Variables
     [Documentation]    Update Global Variables RHODS_PROMETHEUS_URL and RHODS_PROMETHEUS_TOKEN if missing
     ${enable_new_observability_stack}=    Is New Observability Stack Enabled
     IF    ${enable_new_observability_stack}
-        ${prometheus_route_name}=    Set Variable    data-science-prometheus-route
-        ${protocol}=    Set Variable    http
+        ${prometheus_route_name}=    Set Variable    data-science-thanos-querier-route
+        ${protocol}=    Set Variable    https
         ${service_account}=    Set Variable    data-science-monitoringstack-prometheus
     ELSE
         ${prometheus_route_name}=    Set Variable    prometheus

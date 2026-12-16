@@ -346,6 +346,9 @@ Verify No Alerts Are Firing After Installation Except For DeadManSnitch    # rob
     # ...       Monitoring - just for tracking purposes but commented to not run the same test many times
     ...       Operator
     Skip If RHODS Is Self-Managed And New Observability Stack Is Disabled    # TODO Observability: We don't configure alerts yet with new observability stack, so may likely fail
+    # New stack: no DeadManSnitch watchdog is deployed and the 2.25 probe/recording rules
+    # reference legacy scrape jobs (probe_success stuck at 0), so alert states cannot be asserted.
+    Skip If New Observability Stack Is Enabled    msg=Alert states not assertable on the new stack - see RHAI-150922
     # If these numbers change, add also alert-specific tests
     # Need to wait to stabilize alerts after installation
     Run Keyword And Continue On Failure

@@ -9,6 +9,12 @@ OCP_API_URL: "https://api.my-cluster.test.redhat.com:my-port"
 RHODS_PROMETHEUS_URL: "PROMETHEUS_URL"
 # RHODS_PROMETHEUS_TOKEN can be obtained running: oc create token prometheus -n redhat-ods-monitoring (you can use --duration=Xs/m/h to specify a duration)#
 RHODS_PROMETHEUS_TOKEN: "PROMETHEUS_TOKEN"
+# Set to true when the new observability stack (odh-observability / Cluster Observability Operator
+# based monitoring) is deployed, so the Prometheus/alerting tests query the edge-TLS
+# data-science-thanos-querier route over https instead of the unsecured prometheus route over http.
+# Defaults to false (legacy monitoring stack) when unset. The Jenkins pipelines set this to true for
+# RHOAI 2.25+ self-managed smoke runs (see RHAI-150922).
+ENABLE_NEW_OBSERVABILITY_STACK: false
 TEST_USER:
   AUTH_TYPE: foo-auth
   USERNAME: foo-user

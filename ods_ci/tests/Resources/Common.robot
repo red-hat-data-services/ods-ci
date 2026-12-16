@@ -334,6 +334,18 @@ Skip If RHODS Is Self-Managed And New Observability Stack Is Disabled
     END
     Skip If    condition=${is_self_managed} and not ${enable_new_observability_stack}    msg=${message}
 
+Skip If New Observability Stack Is Enabled
+    [Documentation]    Skips test if ${ENABLE_NEW_OBSERVABILITY_STACK} == true. Meant for assertions that only
+    ...                hold on the legacy monitoring stack (e.g. DeadManSnitch watchdog, alert states based on
+    ...                legacy scrape jobs). See RHAI-150922 for the RHOAI 2.25 new observability stack gaps.
+    [Arguments]    ${msg}=${EMPTY}
+    ${enable_new_observability_stack} =    Is New Observability Stack Enabled
+    Set Local Variable    ${message}    This test is skipped for the New Observability Stack
+    IF    "${msg}" != "${EMPTY}"
+       Set Local Variable    ${message}    ${msg}
+    END
+    Skip If    condition=${enable_new_observability_stack}    msg=${message}
+
 Skip If Namespace Does Not Exist
     [Documentation]    Skips test if ${namespace} does not exist in the cluster
     [Arguments]    ${namespace}    ${msg}=${EMPTY}

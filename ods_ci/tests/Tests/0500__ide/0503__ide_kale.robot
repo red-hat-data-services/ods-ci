@@ -120,7 +120,7 @@ Verify Pipelines Integration With Kale Running Candies Pipeline Test     # roboc
     Switch Window    ${dashboard_window}
     # Same project-selector caveat as Elyra: sticky state may point at another project.
     Menu.Navigate To Page    Develop & train    Pipelines    Runs
-    Select Kale Pipeline Project By Name    ${PRJ_TITLE}
+    Select Pipeline Project By Name    ${PRJ_TITLE}
     Verify Kale Pipeline Run Is Completed    pipeline_name=${pipeline_name}
     [Teardown]    Verify Pipelines Integration With Kale Teardown    ${img}
 

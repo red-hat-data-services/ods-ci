@@ -196,6 +196,30 @@ Get Pipeline Run Step Log
     Click Element    xpath=//button[@aria-label="Close drawer panel"]
     RETURN    ${log_with_tags}
 
+Select Pipeline Project By Name
+    [Documentation]    Selects ${project_name} in the Pipelines project selector. The whole attempt is retried
+    ...    because the menu can re-render while the project list loads, which makes the item stale.
+    [Arguments]    ${project_name}
+    Wait Until Keyword Succeeds    5x    2s
+    ...    Do Select Pipeline Project By Name    ${project_name}
+
+Do Select Pipeline Project By Name
+    [Documentation]    Single attempt to select a project from the Pipelines project selector, and
+    ...    verify that the selector now shows it
+    [Arguments]    ${project_name}
+    ${project_menu}=    Set Variable    xpath://*[@data-testid="project-selector-toggle"]
+    ${item_xp}=    Set Variable    xpath://*[@role="menuitem" and normalize-space(.)="${project_name}"]
+    Wait Until Element Is Visible    ${project_menu}    timeout=20
+    ${current}=    Get Text    ${project_menu}
+    IF    $project_name in $current
+        RETURN
+    END
+    Click Element    ${project_menu}
+    Wait Until Element Is Visible    ${item_xp}    timeout=10s
+    Click Element    ${item_xp}
+    Wait Until Keyword Succeeds    5x    1s
+    ...    Element Should Contain    ${project_menu}    ${project_name}
+
 Verify Pipeline Run Is Completed
     [Documentation]    Opens the run detail, waits for the run to reach a terminal state, then
     ...    asserts that state is Complete. Waits for Failed, Canceled, and Complete, so that a run

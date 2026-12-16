@@ -39,8 +39,8 @@ jobs:
     name: python linters
     runs-on: ubuntu-latest
     env:
-      python_version: '3.11.x'
-      poetry_version: '2.1.1'
+      python_version: '3.14.x'
+      poetry_version: '2.5.3'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -78,8 +78,8 @@ jobs:
     name: selftests
     runs-on: ubuntu-latest
     env:
-      python_version: '3.11.x'
-      poetry_version: '2.1.1'
+      python_version: '3.14.x'
+      poetry_version: '2.5.3'
     steps:
       - uses: actions/checkout@v4
 

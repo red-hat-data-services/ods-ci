@@ -301,7 +301,12 @@ Check Prometheus Recording Rules
 
 Check Prometheus Alerting Rules
     [Documentation]    Verifies alerting rules in prometheus
-    Prometheus.Verify Rules    ${RHODS_PROMETHEUS_URL}    ${RHODS_PROMETHEUS_TOKEN}    alert    @{ALERT_GROUPS}
+    ${enable_new_observability_stack} =    Is New Observability Stack Enabled
+    ${expected_alert_groups} =    Copy List    ${ALERT_GROUPS}
+    IF    ${enable_new_observability_stack}
+        Remove Values From List    ${expected_alert_groups}    DeadManSnitch    # legacy-only watchdog (RHAI-150922)
+    END
+    Prometheus.Verify Rules    ${RHODS_PROMETHEUS_URL}    ${RHODS_PROMETHEUS_TOKEN}    alert    @{expected_alert_groups}
 
 Read Current CPU Usage
     [Documentation]    Returns list of current cpu usage

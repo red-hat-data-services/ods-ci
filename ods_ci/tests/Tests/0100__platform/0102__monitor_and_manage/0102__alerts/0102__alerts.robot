@@ -36,7 +36,10 @@ Verify All Alerts Severity
     ...       ODS-1227
     ...       Operator
     ...       Monitoring
-    Verify "DeadManSnitch" Alerts Severity And Continue On Failure
+    ${enable_new_observability_stack} =    Is New Observability Stack Enabled
+    IF    not ${enable_new_observability_stack}
+        Verify "DeadManSnitch" Alerts Severity And Continue On Failure    # legacy-only watchdog (RHAI-150922)
+    END
     Verify "Kubeflow Notebook Controller Pod Is Not Running" Alerts Severity And Continue On Failure
     Verify "ODH Notebook Controller Pod Is Not Running" Alerts Severity And Continue On Failure
     Verify "User Notebook PVC Usage" Alerts Severity And Continue On Failure
@@ -437,25 +440,65 @@ Fill Up User PVC    # robocop: disable:too-many-calls-in-keyword
 
 Verify "RHODS Dashboard Probe Success Burn Rate" Alerts Severity And Continue On Failure
     [Documentation]    Verifies that alert "RHODS Dashboard Probe Success Burn Rate" severity
-    Verify Alert Has A Given Severity And Continue On Failure
-    ...    SLOs-probe_success_dashboard    RHODS Dashboard Probe Success 5m and 1h Burn Rate high    critical    alert-duration=120
-    Verify Alert Has A Given Severity And Continue On Failure
-    ...    SLOs-probe_success_dashboard    RHODS Dashboard Probe Success 30m and 6h Burn Rate high    critical    alert-duration=900
-    Verify Alert Has A Given Severity And Continue On Failure
-    ...    SLOs-probe_success_dashboard    RHODS Dashboard Probe Success 2h and 1d Burn Rate high    warning    alert-duration=3600
-    Verify Alert Has A Given Severity And Continue On Failure
-    ...    SLOs-probe_success_dashboard    RHODS Dashboard Probe Success 6h and 3d Burn Rate high    warning    alert-duration=10800
+    ${enable_new_observability_stack} =    Is New Observability Stack Enabled
+    IF    ${enable_new_observability_stack}
+        Verify Alert Has A Given Severity And Continue On Failure
+        ...    SLOs-probe_success_dashboard    RHODS Dashboard Probe Success Burn Rate
+        ...    critical    alert-duration=120
+        Verify Alert Has A Given Severity And Continue On Failure
+        ...    SLOs-probe_success_dashboard    RHODS Dashboard Probe Success Burn Rate
+        ...    critical    alert-duration=900
+        Verify Alert Has A Given Severity And Continue On Failure
+        ...    SLOs-probe_success_dashboard    RHODS Dashboard Probe Success Burn Rate
+        ...    warning    alert-duration=3600
+        Verify Alert Has A Given Severity And Continue On Failure
+        ...    SLOs-probe_success_dashboard    RHODS Dashboard Probe Success Burn Rate
+        ...    warning    alert-duration=10800
+    ELSE
+        Verify Alert Has A Given Severity And Continue On Failure
+        ...    SLOs-probe_success_dashboard    RHODS Dashboard Probe Success 5m and 1h Burn Rate high
+        ...    critical    alert-duration=120
+        Verify Alert Has A Given Severity And Continue On Failure
+        ...    SLOs-probe_success_dashboard    RHODS Dashboard Probe Success 30m and 6h Burn Rate high
+        ...    critical    alert-duration=900
+        Verify Alert Has A Given Severity And Continue On Failure
+        ...    SLOs-probe_success_dashboard    RHODS Dashboard Probe Success 2h and 1d Burn Rate high
+        ...    warning    alert-duration=3600
+        Verify Alert Has A Given Severity And Continue On Failure
+        ...    SLOs-probe_success_dashboard    RHODS Dashboard Probe Success 6h and 3d Burn Rate high
+        ...    warning    alert-duration=10800
+    END
 
 Verify "RHODS Jupyter Probe Success Burn Rate" Alerts Severity And Continue On Failure
     [Documentation]    Verifies that alert "RHODS Jupyter Probe Success Burn Rate" severity
-    Verify Alert Has A Given Severity And Continue On Failure
-    ...    SLOs-probe_success_workbench    RHODS Jupyter Probe Success 5m and 1h Burn Rate high    critical    alert-duration=120
-    Verify Alert Has A Given Severity And Continue On Failure
-    ...    SLOs-probe_success_workbench    RHODS Jupyter Probe Success 30m and 6h Burn Rate high    critical    alert-duration=900
-    Verify Alert Has A Given Severity And Continue On Failure
-    ...    SLOs-probe_success_workbench    RHODS Jupyter Probe Success 2h and 1d Burn Rate high    warning    alert-duration=3600
-    Verify Alert Has A Given Severity And Continue On Failure
-    ...    SLOs-probe_success_workbench    RHODS Jupyter Probe Success 6h and 3d Burn Rate high    warning    alert-duration=10800
+    ${enable_new_observability_stack} =    Is New Observability Stack Enabled
+    IF    ${enable_new_observability_stack}
+        Verify Alert Has A Given Severity And Continue On Failure
+        ...    SLOs-probe_success_workbench    RHODS Jupyter Probe Success Burn Rate
+        ...    critical    alert-duration=120
+        Verify Alert Has A Given Severity And Continue On Failure
+        ...    SLOs-probe_success_workbench    RHODS Jupyter Probe Success Burn Rate
+        ...    critical    alert-duration=900
+        Verify Alert Has A Given Severity And Continue On Failure
+        ...    SLOs-probe_success_workbench    RHODS Jupyter Probe Success Burn Rate
+        ...    warning    alert-duration=3600
+        Verify Alert Has A Given Severity And Continue On Failure
+        ...    SLOs-probe_success_workbench    RHODS Jupyter Probe Success Burn Rate
+        ...    warning    alert-duration=10800
+    ELSE
+        Verify Alert Has A Given Severity And Continue On Failure
+        ...    SLOs-probe_success_workbench    RHODS Jupyter Probe Success 5m and 1h Burn Rate high
+        ...    critical    alert-duration=120
+        Verify Alert Has A Given Severity And Continue On Failure
+        ...    SLOs-probe_success_workbench    RHODS Jupyter Probe Success 30m and 6h Burn Rate high
+        ...    critical    alert-duration=900
+        Verify Alert Has A Given Severity And Continue On Failure
+        ...    SLOs-probe_success_workbench    RHODS Jupyter Probe Success 2h and 1d Burn Rate high
+        ...    warning    alert-duration=3600
+        Verify Alert Has A Given Severity And Continue On Failure
+        ...    SLOs-probe_success_workbench    RHODS Jupyter Probe Success 6h and 3d Burn Rate high
+        ...    warning    alert-duration=10800
+    END
 
 Verify "TrustyAI Controller Probe Success Burn Rate" Alerts Severity And Continue On Failure
     [Documentation]    Verifies that alert "TrustyAI Controller Probe Success Burn Rate" severity
@@ -513,14 +556,34 @@ Verify "CodeFlare Operator Probe Success Burn Rate" Alerts Severity And Continue
 
 Verify "RHODS Dashboard Route Error Burn Rate" Alerts Severity And Continue On Failure
     [Documentation]    Verifies that alert "RHODS Dashboard Route Error Burn Rate" severity
-    Verify Alert Has A Given Severity And Continue On Failure
-    ...    SLOs-haproxy_backend_http_responses_dashboard    RHODS Dashboard Route Error 5m and 1h Burn Rate high    critical    alert-duration=120
-    Verify Alert Has A Given Severity And Continue On Failure
-    ...    SLOs-haproxy_backend_http_responses_dashboard    RHODS Dashboard Route Error 30m and 6h Burn Rate high   critical    alert-duration=900
-    Verify Alert Has A Given Severity And Continue On Failure
-    ...    SLOs-haproxy_backend_http_responses_dashboard    RHODS Dashboard Route Error 2h and 1d Burn Rate high   warning    alert-duration=3600
-    Verify Alert Has A Given Severity And Continue On Failure
-    ...    SLOs-haproxy_backend_http_responses_dashboard    RHODS Dashboard Route Error 6h and 3d Burn Rate high    warning    alert-duration=10800
+    ${enable_new_observability_stack} =    Is New Observability Stack Enabled
+    IF    ${enable_new_observability_stack}
+        Verify Alert Has A Given Severity And Continue On Failure
+        ...    SLOs-haproxy_backend_http_responses_dashboard    RHODS Dashboard Route Error Burn Rate
+        ...    critical    alert-duration=120
+        Verify Alert Has A Given Severity And Continue On Failure
+        ...    SLOs-haproxy_backend_http_responses_dashboard    RHODS Dashboard Route Error Burn Rate
+        ...    critical    alert-duration=900
+        Verify Alert Has A Given Severity And Continue On Failure
+        ...    SLOs-haproxy_backend_http_responses_dashboard    RHODS Dashboard Route Error Burn Rate
+        ...    warning    alert-duration=3600
+        Verify Alert Has A Given Severity And Continue On Failure
+        ...    SLOs-haproxy_backend_http_responses_dashboard    RHODS Dashboard Route Error Burn Rate
+        ...    warning    alert-duration=10800
+    ELSE
+        Verify Alert Has A Given Severity And Continue On Failure
+        ...    SLOs-haproxy_backend_http_responses_dashboard    RHODS Dashboard Route Error 5m and 1h Burn Rate high
+        ...    critical    alert-duration=120
+        Verify Alert Has A Given Severity And Continue On Failure
+        ...    SLOs-haproxy_backend_http_responses_dashboard    RHODS Dashboard Route Error 30m and 6h Burn Rate high
+        ...    critical    alert-duration=900
+        Verify Alert Has A Given Severity And Continue On Failure
+        ...    SLOs-haproxy_backend_http_responses_dashboard    RHODS Dashboard Route Error 2h and 1d Burn Rate high
+        ...    warning    alert-duration=3600
+        Verify Alert Has A Given Severity And Continue On Failure
+        ...    SLOs-haproxy_backend_http_responses_dashboard    RHODS Dashboard Route Error 6h and 3d Burn Rate high
+        ...    warning    alert-duration=10800
+    END
 
 Verify "Data Science Pipelines Application Route Error Burn Rate" Alerts Severity And Continue On Failure
     [Documentation]    Verifies that alert "Data Science Pipelines Application Route Error Burn Rate" severity

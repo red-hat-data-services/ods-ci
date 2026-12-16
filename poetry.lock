@@ -4598,13 +4598,14 @@ generate-config = ["tomli-w (==1.0.*)"]
 
 [[package]]
 name = "rpaframework"
-version = "27.6.0"
+version = "27.7.0"
 description = "A collection of tools and libraries for RPA"
 optional = false
 python-versions = ">=3.8.1,<4.0.0"
 groups = ["main"]
 files = [
-    {file = "rpaframework-27.6.0-py3-none-any.whl", hash = "sha256:31d56641ce2d5a8479edcb7644936dbd3f9d7ba5c16bcc69d22ef721873715b3"},
+    {file = "rpaframework-27.7.0-py3-none-any.whl", hash = "sha256:ac2ee124beb173b91442c14f4f4e5e35f5613eb7b765024f1295ae17c0be0542"},
+    {file = "rpaframework-27.7.0.tar.gz", hash = "sha256:4c58c13c1c8e36b13d247cd1e9cfd28991566b73be94f6af140a3444acc7a2bd"},
 ]
 
 [package.dependencies]
@@ -4650,10 +4651,10 @@ robotframework-requests = ">=0.9.1,<0.10.0"
 robotframework-sapguilibrary = {version = ">=1.1,<2.0", markers = "sys_platform == \"win32\""}
 robotframework-seleniumlibrary = ">=6.0.0,<7.0.0"
 robotframework-seleniumtestability = ">=2.0.0,<3.0.0"
-rpaframework-core = ">=11.2.3,<12.0.0"
+rpaframework-core = ">=11.3.0,<12.0.0"
 rpaframework-pdf = ">=7.3.0,<8.0.0"
-rpaframework-windows = {version = ">=7.4.0,<8.0.0", markers = "sys_platform == \"win32\""}
-selenium = "4.13.0"
+rpaframework-windows = {version = ">=7.5.0,<8.0.0", markers = "sys_platform == \"win32\""}
+selenium = "4.15.2"
 simple_salesforce = ">=1.0.0,<2.0.0"
 smartsheet-python-sdk = ">=3.0.0,<4.0.0"
 tenacity = ">=8.0.1,<9.0.0"
@@ -4962,14 +4963,14 @@ files = [
 
 [[package]]
 name = "selenium"
-version = "4.13.0"
+version = "4.15.2"
 description = ""
 optional = false
 python-versions = ">=3.8"
 groups = ["main"]
 files = [
-    {file = "selenium-4.13.0-py3-none-any.whl", hash = "sha256:f0f9185c01ae249a321529c4e3aa0edc2a900642e61fdbb76988cd72d2762ece"},
-    {file = "selenium-4.13.0.tar.gz", hash = "sha256:3c413a4f1b8af67824703195e3b1c19cfb1c3186c799efa035d55fd59d6dd59f"},
+    {file = "selenium-4.15.2-py3-none-any.whl", hash = "sha256:9e82cd1ac647fb73cf0d4a6e280284102aaa3c9d94f0fa6e6cc4b5db6a30afbf"},
+    {file = "selenium-4.15.2.tar.gz", hash = "sha256:22eab5a1724c73d51b240a69ca702997b717eee4ba1f6065bf5d6b44dba01d48"},
 ]
 
 [package.dependencies]
@@ -5786,4 +5787,4 @@ type = ["pytest-mypy"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11.5, <3.12.0"
-content-hash = "57bfda80d7ed2c9a8de6826c92e6b796d0806185202067bfee4d901f7338bbfc"
+content-hash = "455901ffe83b75f2df3b8cb04895afdb835835febd40b6d59b33c0029cc5895f"

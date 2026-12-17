@@ -527,9 +527,7 @@ Verify RHODS Installation
   END
 
   ${maasportal} =    Is Nested Component Enabled    dashboard    maasPortal    ${DSC_NAME}
-  IF    "${maasportal}" == "true"
-    Wait For MaaS Portal To Be Available
-  END
+  IF    "${maasportal}" == "true"    Wait For MaaS Portal To Be Available
 
   IF    "${dashboard}" == "true" or "${workbenches}" == "true" or "${aipipelines}" == "true" or "${kserve}" == "true" or "${kueue}" == "true" or "${ray}" == "true" or "${trustyai}" == "true" or "${modelregistry}" == "true" or "${sparkoperator}" == "true" or "${aigateway}" == "true" or "${batchgateway}" == "true" or "${mcplifecycleoperator}" == "true" or "${dataregistry}" == "true" or "${dataconnecthub}" == "true" or "${maasportal}" == "true"    # robocop: disable
       Log To Console    Waiting for pod status in ${APPLICATIONS_NAMESPACE}

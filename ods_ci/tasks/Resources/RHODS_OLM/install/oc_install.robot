@@ -315,10 +315,12 @@ Get Helm Path For Component
     IF    "${component}" == "workbenchesv2"
         RETURN    components.workbenches.dsc.workbenchesV2.managementState
     END
-    # maasPortal is not set for Helm installs: the chart rejects dashboard.dsc.maasPortal next to the
-    # components.dashboard.dsc.managementState value used for the dashboard entry.
+    # No Helm value is set for maasPortal: the chart rejects dashboard.dsc.maasPortal next to the
+    # components.dashboard.dsc.managementState value used for the dashboard entry. When COMPONENTS.maasportal
+    # is set, the DataScienceCluster apply in installation verification (Apply MaaS Portal To DSC Yaml)
+    # still writes the field.
     IF    "${component}" == "maasportal"
-        Log To Console    WARNING: maasportal is not applied on Helm installs, no Helm path mapping available
+        Log To Console    WARNING: No Helm value for maasportal; the DSC apply after install uses COMPONENTS.maasportal
         RETURN    ${EMPTY}
     END
 

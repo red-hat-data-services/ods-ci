@@ -65,10 +65,10 @@ deploymentSpec:
         - "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip ||\
           \ python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1\
           \ python3 -m pip install --quiet --no-warn-script-location --index-url $PIP_INDEX_URL\
-          \ --trusted-host $PIP_TRUSTED_HOST 'kfp==2.13.0' '--no-deps' 'typing-extensions>=3.7.4,<5;\
-          \ python_version<\"3.9\"'  &&  python3 -m pip install --quiet --no-warn-script-location\
-          \ --index-url $PIP_INDEX_URL --trusted-host $PIP_TRUSTED_HOST 'pandas==2.2.0'\
-          \ && \"$0\" \"$@\"\n"
+          \ --trusted-host $PIP_TRUSTED_HOST 'pandas==2.2.0'  &&  python3 -m pip install\
+          \ --quiet --no-warn-script-location --index-url $PIP_INDEX_URL --trusted-host\
+          \ $PIP_TRUSTED_HOST 'kfp==2.18.3' '--no-deps' 'typing-extensions>=3.7.4,<5;\
+          \ python_version<\"3.9\"' && \"$0\" \"$@\"\n"
         - sh
         - -ec
         - 'program_path=$(mktemp -d)
@@ -123,10 +123,11 @@ deploymentSpec:
         - "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip ||\
           \ python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1\
           \ python3 -m pip install --quiet --no-warn-script-location --index-url $PIP_INDEX_URL\
-          \ --trusted-host $PIP_TRUSTED_HOST 'kfp==2.13.0' '--no-deps' 'typing-extensions>=3.7.4,<5;\
-          \ python_version<\"3.9\"'  &&  python3 -m pip install --quiet --no-warn-script-location\
-          \ --index-url $PIP_INDEX_URL --trusted-host $PIP_TRUSTED_HOST 'pandas==2.2.0'\
-          \ 'scikit-learn==1.4.0' && \"$0\" \"$@\"\n"
+          \ --trusted-host $PIP_TRUSTED_HOST 'pandas==2.2.0' 'scikit-learn==1.4.0'\
+          \  &&  python3 -m pip install --quiet --no-warn-script-location --index-url\
+          \ $PIP_INDEX_URL --trusted-host $PIP_TRUSTED_HOST 'kfp==2.18.3' '--no-deps'\
+          \ 'typing-extensions>=3.7.4,<5; python_version<\"3.9\"' && \"$0\" \"$@\"\
+          \n"
         - sh
         - -ec
         - 'program_path=$(mktemp -d)
@@ -162,10 +163,11 @@ deploymentSpec:
         - "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip ||\
           \ python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1\
           \ python3 -m pip install --quiet --no-warn-script-location --index-url $PIP_INDEX_URL\
-          \ --trusted-host $PIP_TRUSTED_HOST 'kfp==2.13.0' '--no-deps' 'typing-extensions>=3.7.4,<5;\
-          \ python_version<\"3.9\"'  &&  python3 -m pip install --quiet --no-warn-script-location\
-          \ --index-url $PIP_INDEX_URL --trusted-host $PIP_TRUSTED_HOST 'pandas==2.2.0'\
-          \ 'scikit-learn==1.4.0' && \"$0\" \"$@\"\n"
+          \ --trusted-host $PIP_TRUSTED_HOST 'pandas==2.2.0' 'scikit-learn==1.4.0'\
+          \  &&  python3 -m pip install --quiet --no-warn-script-location --index-url\
+          \ $PIP_INDEX_URL --trusted-host $PIP_TRUSTED_HOST 'kfp==2.18.3' '--no-deps'\
+          \ 'typing-extensions>=3.7.4,<5; python_version<\"3.9\"' && \"$0\" \"$@\"\
+          \n"
         - sh
         - -ec
         - 'program_path=$(mktemp -d)
@@ -250,7 +252,7 @@ root:
         isOptional: true
         parameterType: BOOLEAN
 schemaVersion: 2.1.0
-sdkVersion: kfp-2.13.0
+sdkVersion: kfp-2.18.3
 ---
 platforms:
   kubernetes:
@@ -267,6 +269,7 @@ platforms:
               envVar: PIP_INDEX_URL
             - configMapKey: pip_trusted_host
               envVar: PIP_TRUSTED_HOST
+            optional: false
         exec-normalize-dataset:
           configMapAsEnv:
           - configMapName: ds-pipeline-custom-env-vars
@@ -278,6 +281,7 @@ platforms:
               envVar: PIP_INDEX_URL
             - configMapKey: pip_trusted_host
               envVar: PIP_TRUSTED_HOST
+            optional: false
         exec-train-model:
           configMapAsEnv:
           - configMapName: ds-pipeline-custom-env-vars
@@ -289,3 +293,4 @@ platforms:
               envVar: PIP_INDEX_URL
             - configMapKey: pip_trusted_host
               envVar: PIP_TRUSTED_HOST
+            optional: false

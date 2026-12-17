@@ -5,7 +5,7 @@ description = "Robot Framework test suites for Red Hat OpenShift Data Science"
 authors = [{ name="RHODS QE", email = "<ods-qe@redhat.com>"}]
 readme = "README.md"
 packages = [{include = "ods_ci"}]
-requires-python = ">=3.11.5, <3.12.0"
+requires-python = ">=3.11.5, <3.15"
 
 # https://python-poetry.org/docs/dependency-specification
 dependencies = [
@@ -15,8 +15,9 @@ dependencies = [
     "robotframework-requests>=0.9.4,<1.0.0",
     "robotframework-dependencylibrary>=4.0.1,<5.0.0",
     "robotframework-seleniumlibrary>=6.1.1,<7.0.0",
-    # Selenium has been releasing versions prone to breaking, let's pin to a single release
-    "selenium==4.15.2",
+    # Selenium has been releasing versions prone to breaking, cap to a tested range
+    # (lower bound is the rpaframework>=33 minimum)
+    "selenium>=4.16.0,<4.55.0",
     "robotframework-jupyterlibrary>=0.5.0,<0.6.0",
     "robotframework-openshift @ git+https://git@github.com/red-hat-data-services/robotframework-openshift.git",
     "pytest>=9.0.3,<9.1.0",
@@ -25,10 +26,13 @@ dependencies = [
     "requests>=2.28.2,<3.0.0",
     "escapism>=1.0.1,<2.0.0",
     "semver>=3.1.3,<3.2.0",
-    "rpaframework>=27.7.0,<28.0.0",
+    "rpaframework>=33.0.2,<34.0.0",
     "pexpect>=4.8.0,<5.0.0",
-    "python-openstackclient>=6.2.0,<7.0.0",
-    "awscli>=1.27.100,<2.0.0",
+    "python-openstackclient>=10.7.0,<11.0.0",
+    # Note: awscli is intentionally NOT a python dependency. awscli 1.x (the only
+    # series published) hard-requires docutils<=0.19 or PyYAML<5.5, which conflicts
+    # with rpaframework>=33 (docutils>=0.21.2) and pyyaml>=6. The `aws` CLI binary
+    # is provisioned on the CI agent as a system prerequisite, not from this venv.
     # When you update the kfp or kfp-kubernetes, make a copy of iris-pipeline in pipeline-samples/v2/kfp-sdk-previous
     # and execute the following in the terminal:
     # poetry lock
@@ -36,13 +40,13 @@ dependencies = [
     # find ods_ci/tests/Resources/Files/pipeline-samples/v2 \
     #  -path "ods_ci/tests/Resources/Files/pipeline-samples/v2/kfp-sdk-previous" -prune -o \
     #  -type f -name "*.py" -print0 | xargs -0 -I {} python {}
-    "kfp==2.13.0",
-    "kfp-kubernetes==1.5.0",
+    "kfp==2.18.3",
+    "kfp-kubernetes==2.18.3",
     "pyyaml>=6.0.1,<7.0.0",
     "junitparser==3.1.2",
     "python-terraform==0.10.1",
     "fuzzywuzzy>=0.18.0,<0.19.0",
-    "python-levenshtein>=0.25.1,<0.26.0",
+    "python-levenshtein>=0.27.5,<0.28.0",
     # Needed by Sealights: opentelemetry-distro,pyjwt
     "opentelemetry-distro>=0.46b0,<0.47.0",
     "pyjwt>=2.8.0,<3.0.0",

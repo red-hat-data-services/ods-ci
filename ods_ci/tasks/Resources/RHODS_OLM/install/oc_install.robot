@@ -525,7 +525,12 @@ Verify RHODS Installation
         Configure OIDC Dashboard Groups
     END
   END
-  # ods-ci does not wait for a MaaS Portal Deployment.
+
+  ${maasportal} =    Is Nested Component Enabled    dashboard    maasPortal    ${DSC_NAME}
+  IF    "${maasportal}" == "true"
+    Wait For Deployment Replica To Be Ready    namespace=${APPLICATIONS_NAMESPACE}
+    ...    label_selector=app.kubernetes.io/part-of=maas-portal
+  END
 
   IF    "${dashboard}" == "true" or "${workbenches}" == "true" or "${aipipelines}" == "true" or "${kserve}" == "true" or "${kueue}" == "true" or "${ray}" == "true" or "${trustyai}" == "true" or "${modelregistry}" == "true" or "${sparkoperator}" == "true" or "${aigateway}" == "true" or "${batchgateway}" == "true" or "${mcplifecycleoperator}" == "true" or "${dataregistry}" == "true" or "${dataconnecthub}" == "true"    # robocop: disable
       Log To Console    Waiting for pod status in ${APPLICATIONS_NAMESPACE}
@@ -1276,7 +1281,8 @@ Is Component Enabled
 Is Nested Component Enabled
     [Documentation]    Returns the enabled status of a nested component (true/false).
     ...                Nested MaaS components live under aigateway (modelsAsAService, batchGateway)
-    ...                on both the v2 and v3 DataScienceCluster schemas.
+    ...                on both the v2 and v3 DataScienceCluster schemas. Also used for
+    ...                workbenches (workbenchesV2) and dashboard (maasPortal).
     [Arguments]    ${parent_component}    ${nested_component}    ${dsc_name}=${DSC_NAME}
     ${return_code}    ${output} =    Run And Return Rc And Output    oc get datasciencecluster ${dsc_name} -o json | jq '.spec.components.${parent_component}.${nested_component}.managementState // "Removed"'  #robocop:disable
     Log    ${output}

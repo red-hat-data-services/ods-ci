@@ -6,15 +6,15 @@ Resource         ../../../../tasks/Resources/RHODS_OLM/install/oc_install.robot
 
 
 *** Variables ***
-${FEATURE-STORE-RELEASE-TAG}             release-3.6
+${FEATURE-STORE-RELEASE-TAG}             release-3.7-ea.1
 ${FEATURE-STORE_DIR}                     feature-store
 ${FEAST-MODULE-OPERATOR_DIR}             feast-modular-operator
 ${FEATURE-STORE_REPO_URL}                %{FEATURE-STORE_REPO_URL=https://github.com/opendatahub-io/feast.git}
-${NOTEBOOK_IMAGE}                        quay.io/rhoai/odh-workbench-jupyter-datascience-cpu-py312-rhel9@sha256:b8bf8aaaf63f71c3fa19b3827fd16bc8506b81a5ee5f279e6b4358092021c9e6
-${FEAST_VERSION}                         0.67.0
+${NOTEBOOK_IMAGE}                        quay.io/rhoai/odh-workbench-jupyter-datascience-cpu-py312-rhel9@sha256:cfa6b0295b8ba803720739810b3661183fbc1c2b96a19f3ca9a4a5791ac8e89c
+${FEAST_VERSION}                         0.69.0
 ${FEAST_NOTEBOOK_VERSION}                0.67.0+rhaiv.1
 ${FEAST-MODULE-OPERATOR_REPO_URL}        %{FEAST-MODULE-OPERATOR_REPO_URL=https://github.com/opendatahub-io/feast-module-operator.git}
-${FEAST_PLATFORM_VERSION}                3.6.0
+${FEAST_PLATFORM_VERSION}                3.7.0-ea.1
 ${DSC_NAME}                              default-dsc
 ${FEAST_MCP_CONTAINER_NAME}              mcpserver
 

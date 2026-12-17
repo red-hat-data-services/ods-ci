@@ -528,8 +528,7 @@ Verify RHODS Installation
 
   ${maasportal} =    Is Nested Component Enabled    dashboard    maasPortal    ${DSC_NAME}
   IF    "${maasportal}" == "true"
-    Wait For Deployment Replica To Be Ready    namespace=${APPLICATIONS_NAMESPACE}
-    ...    label_selector=app.kubernetes.io/part-of=maas-portal
+    Wait For MaaS Portal To Be Available
   END
 
   IF    "${dashboard}" == "true" or "${workbenches}" == "true" or "${aipipelines}" == "true" or "${kserve}" == "true" or "${kueue}" == "true" or "${ray}" == "true" or "${trustyai}" == "true" or "${modelregistry}" == "true" or "${sparkoperator}" == "true" or "${aigateway}" == "true" or "${batchgateway}" == "true" or "${mcplifecycleoperator}" == "true" or "${dataregistry}" == "true" or "${dataconnecthub}" == "true" or "${maasportal}" == "true"    # robocop: disable
@@ -927,6 +926,23 @@ Wait For DSCInitialization CustomResource To Be Ready
     ${_}  ${dsci} =    Run And Return Rc And Output    oc get DSCInitialization -o yaml
     Log To Console    DSCInitialization CustomResource Is Ready
     Log To COnsole    ${dsci}
+
+Wait For MaaS Portal To Be Available
+    [Documentation]   Wait for the Dashboard resource default-dashboard to exist, then wait ${timeout} seconds
+    ...               for its MaaSPortalAvailable condition to be True
+    [Arguments]     ${timeout}=600
+    Wait Until Keyword Succeeds    6 min    0 sec
+    ...    Is Resource Present    dashboards.components.platform.opendatahub.io    default-dashboard
+    ...    ${OPERATOR_NAMESPACE}      ${IS_PRESENT}
+    Log To Console    Waiting ${timeout} seconds for the MaaS Portal To Be Available
+    ${result} =    Run Process    oc wait dashboards.components.platform.opendatahub.io/default-dashboard --timeout\=${timeout}s --for condition\=MaaSPortalAvailable\=True    #robocop:disable
+    ...    shell=true    stderr=STDOUT
+    IF    ${result.rc} != 0
+        ${_}  ${dashboard} =    Run And Return Rc And Output    oc get dashboards.components.platform.opendatahub.io/default-dashboard -o yaml    #robocop:disable
+        Log To Console    ${dashboard}
+        FAIL    ${result.stdout}
+    END
+    Log To Console    MaaS Portal Is Available
 
 Apply DataScienceCluster CustomResource
     [Documentation]

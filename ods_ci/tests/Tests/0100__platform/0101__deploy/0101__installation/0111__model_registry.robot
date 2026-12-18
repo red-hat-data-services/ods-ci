@@ -8,13 +8,14 @@ Suite Teardown      Teardown
 
 
 *** Variables ***
-${MODEL_REGISTRY_NS}=    ${APPLICATIONS_NAMESPACE}
+# Resolved in Registry Suite Setup (2.25.15+: model-registry-operator-system)
+${MODEL_REGISTRY_NS}=    ${EMPTY}
 
 
 *** Test Cases ***
 Verify Model Registry Operator Installation
     [Documentation]    Verifies that the Model Registry operator has been
-    ...    deployed in the ${APPLICATIONS_NAMESPACE} namespace in ODS
+    ...    deployed in its operator namespace (model-registry-operator-system on 2.25.15+)
     [Tags]    Operator
     ...       ModelRegistry
     ...       ExcludeOnRHOAI
@@ -26,7 +27,7 @@ Verify Model Registry Operator Installation
 
 *** Keywords ***
 Verify Model Registry Operator Deployment
-    [Documentation]    Verifies the  deployment of the model registry operator in the Applications namespace
+    [Documentation]    Verifies the deployment of the model registry operator
     Wait For Pods Number  1
     ...                   namespace=${MODEL_REGISTRY_NS}
     ...                   label_selector=app.kubernetes.io/part-of=model-registry-operator
@@ -51,6 +52,9 @@ Registry Suite Setup
     ${REGISTRY} =    Is Component Enabled    modelregistry    ${DSC_NAME}
     IF    "${REGISTRY}" == "false"    Enable Component    modelregistry
     Set Suite Variable     ${REGISTRY}
+    ${mr_op_ns} =    Wait Until Keyword Succeeds    400s    5s
+    ...    Resolve Model Registry Operator Namespace
+    Set Suite Variable    ${MODEL_REGISTRY_NS}    ${mr_op_ns}
 
 Teardown
     [Documentation]    Disable Registry if Enabled

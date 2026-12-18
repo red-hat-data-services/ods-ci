@@ -63,11 +63,18 @@ Check Image On Csv And Deployment
         Should Not Be Empty    ${csv_image}
         Log To Console    IMAGE ON CSV IS ${csv_image}
 
-        Wait For Resources To Be Available    ${deployment_name}    ${label_selector}
+        ${ns} =    Set Variable    ${APPLICATIONS_NAMESPACE}
+        IF    "${component}" == "modelregistry"
+            ${ns} =    Wait Until Keyword Succeeds    400s    5s
+            ...    Resolve Model Registry Operator Namespace
+        END
 
-        ${rc}    ${out}=    Run And Return Rc And Output
-        ...    oc get Deployment ${deployment_name} -n ${APPLICATIONS_NAMESPACE} -o jsonpath='{.spec.template.spec.containers[?(@.images=="${csv_image}")]}'
+        Wait For Resources To Be Available    ${deployment_name}    ${label_selector}    ${ns}
+
+        ${rc}    ${out} =    Run And Return Rc And Output
+        ...    oc get Deployment ${deployment_name} -n ${ns} -o jsonpath='{.spec.template.spec.containers[?(@.image=="${csv_image}")]}'
         Should Be Equal    "${rc}"    "0"    msg=${csv_image} not found on ${deployment_name} deployment
+        Should Not Be Empty    ${out}    msg=${csv_image} not found on ${deployment_name} deployment
         Log To Console    SUCCESS: Both CSV and Deployment ${image} images match
 
     END

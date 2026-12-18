@@ -83,6 +83,8 @@ ${RHODS_OSD_INSTALL_REPO}=      ${EMPTY}
 ${OLM_DIR}=                     rhodsolm
 @{SUPPORTED_TEST_ENV}=          AWS   AWS_DIS   GCP   GCP_DIS   PSI   PSI_DIS   ROSA   IBM_CLOUD   CRC    AZURE	ROSA_HCP
 ${install_plan_approval}=       Manual
+# 2.25.15+: model-registry-operator runs in its own namespace (was APPLICATIONS_NAMESPACE)
+${MODEL_REGISTRY_OPERATOR_NAMESPACE}=    model-registry-operator-system
 
 *** Keywords ***
 Install RHODS
@@ -305,7 +307,10 @@ Verify RHODS Installation
 
   ${modelregistry} =    Is Component Enabled    modelregistry    ${DSC_NAME}
   IF    "${modelregistry}" == "true"
-    Wait For Deployment Replica To Be Ready    namespace=${APPLICATIONS_NAMESPACE}
+    # 2.25.15+ deploys into model-registry-operator-system; older builds keep APPLICATIONS_NAMESPACE
+    ${mr_op_ns} =    Wait Until Keyword Succeeds    400s    5s
+    ...    Resolve Model Registry Operator Namespace
+    Wait For Deployment Replica To Be Ready    namespace=${mr_op_ns}
     ...    label_selector=app.kubernetes.io/part-of=model-registry-operator    timeout=400s
   END
 
@@ -1118,6 +1123,18 @@ Get DSC Component State
     Log To Console    Component ${component} state ${state}
 
     RETURN    ${state}
+
+Resolve Model Registry Operator Namespace
+    [Documentation]    Return namespace hosting the model-registry-operator Deployment.
+    ...    From RHOAI 2.25.15 the operator runs in ${MODEL_REGISTRY_OPERATOR_NAMESPACE};
+    ...    earlier builds keep it in ${APPLICATIONS_NAMESPACE}.
+    ${rc}    ${ns} =    Run And Return Rc And Output
+    ...    oc get deploy -A -l app.kubernetes.io/part-of=model-registry-operator -o jsonpath='{.items[0].metadata.namespace}'
+    IF    ${rc} != 0 or "${ns}" == "${EMPTY}"
+        Fail    msg=model-registry-operator Deployment not found in any namespace
+    END
+    Log To Console    Model Registry operator namespace: ${ns}
+    RETURN    ${ns}
 
 Enable Component
     [Documentation]    Enables a component in Data Science Cluster

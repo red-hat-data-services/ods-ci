@@ -68,4 +68,13 @@ channel `stable-v26.6`, in the `keycloak-operator` namespace, with an
 OperatorGroup that targets only that namespace. It applies to `Cli` and
 `OperatorHub` only; with `Kustomize` or `Helm` the install logs that the
 variable is ignored. The ODH Dashboard MaaS Portal e2e tests use this operator;
-no ods-ci test does.
+no ods-ci test does. The operator list that the CLI uninstall
+(`Uninstall RHODS In Self Managed Cluster Using CLI`) passes to the cleanup
+script does not include `rhbk-operator`, and ods-ci has no step that deletes
+the `keycloak-operator` namespace or the Keycloak CRDs, so the operator, its
+namespace and its CRDs stay on the cluster after an uninstall.
+Whoever turns the switch on owns removing them, by hand; the switch is meant for
+the ODH Dashboard MaaS Portal e2e setup, to keep one Keycloak in that namespace
+across RHOAI reinstalls. When a Subscription for `rhbk-operator`
+already exists in any namespace, the keyword installs nothing and does not check
+the state of that operator.

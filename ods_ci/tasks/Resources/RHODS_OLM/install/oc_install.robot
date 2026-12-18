@@ -12,6 +12,7 @@ Resource   ../../../../tests/Resources/OCP.resource
 ${DSC_NAME} =    default-dsc
 ${DSCI_NAME} =    default-dsci
 @{COMPONENT_LIST} =    dashboard
+...    maasportal
 ...    aipipelines
 ...    kserve
 ...    aigateway
@@ -33,9 +34,9 @@ ${DSCI_NAME} =    default-dsci
 ...    mcplifecycleoperator
 # MaaS moved from kserve.modelsAsService to aigateway.modelsAsAService (ODH operator #3723)
 &{NESTED_COMPONENT_TO_PARENT_COMPONENT}=    modelsasservice=aigateway    batchgateway=aigateway
-...    workbenchesv2=workbenches
+...    workbenchesv2=workbenches    maasportal=dashboard
 &{COMPONENT_TO_COMPONENT_NAME_IN_DSC}=    modelsasservice=modelsAsAService    batchgateway=batchGateway
-...    workbenchesv2=workbenchesV2
+...    workbenchesv2=workbenchesV2    maasportal=maasPortal
 ${LWS_OP_NAME}=    leader-worker-set
 ${LWS_OP_NS}=    openshift-lws-operator
 ${LWS_SUB_NAME}=    leader-worker-set
@@ -257,6 +258,12 @@ Parse Component Names For Helm Install
             IF    not ${v2_ok}
                 Fail    workbenches.workbenchesV2.managementState must be Managed or Removed, got: ${state}
             END
+        ELSE IF    "${component}" == "maasportal"
+            # dashboard.maasPortal.managementState is Managed or Removed.
+            ${portal_ok} =    Evaluate    "${state}" in ("Managed", "Removed")
+            IF    not ${portal_ok}
+                Fail    dashboard.maasPortal.managementState must be Managed or Removed, got: ${state}
+            END
         ELSE
             @{valid_states} =    Create List    Managed    Removed    Unmanaged
             ${is_valid} =    Evaluate    "${state}" in ${valid_states}
@@ -307,6 +314,14 @@ Get Helm Path For Component
     # workbenchesv2 is absent from COMPONENT_NAMES so the chart default applies.
     IF    "${component}" == "workbenchesv2"
         RETURN    components.workbenches.dsc.workbenchesV2.managementState
+    END
+    # No Helm value is set for maasPortal: the chart rejects dashboard.dsc.maasPortal next to the
+    # components.dashboard.dsc.managementState value used for the dashboard entry. When COMPONENTS.maasportal
+    # is set, the DataScienceCluster apply in installation verification (Apply MaaS Portal To DSC Yaml)
+    # still writes the field.
+    IF    "${component}" == "maasportal"
+        Log To Console    WARNING: No Helm value for maasportal; the DSC apply after install uses COMPONENTS.maasportal
+        RETURN    ${EMPTY}
     END
 
     # Handling of standard component cases:
@@ -511,7 +526,10 @@ Verify RHODS Installation
     END
   END
 
-  IF    "${dashboard}" == "true" or "${workbenches}" == "true" or "${aipipelines}" == "true" or "${kserve}" == "true" or "${kueue}" == "true" or "${ray}" == "true" or "${trustyai}" == "true" or "${modelregistry}" == "true" or "${sparkoperator}" == "true" or "${aigateway}" == "true" or "${batchgateway}" == "true" or "${mcplifecycleoperator}" == "true" or "${dataregistry}" == "true" or "${dataconnecthub}" == "true"    # robocop: disable
+  ${maasportal} =    Is Nested Component Enabled    dashboard    maasPortal    ${DSC_NAME}
+  IF    "${maasportal}" == "true"    Wait For MaaS Portal To Be Available
+
+  IF    "${dashboard}" == "true" or "${workbenches}" == "true" or "${aipipelines}" == "true" or "${kserve}" == "true" or "${kueue}" == "true" or "${ray}" == "true" or "${trustyai}" == "true" or "${modelregistry}" == "true" or "${sparkoperator}" == "true" or "${aigateway}" == "true" or "${batchgateway}" == "true" or "${mcplifecycleoperator}" == "true" or "${dataregistry}" == "true" or "${dataconnecthub}" == "true" or "${maasportal}" == "true"    # robocop: disable
       Log To Console    Waiting for pod status in ${APPLICATIONS_NAMESPACE}
       Wait For Pods Status  namespace=${APPLICATIONS_NAMESPACE}  timeout=600
       Log  Verified Applications NS: ${APPLICATIONS_NAMESPACE}  console=yes
@@ -907,6 +925,23 @@ Wait For DSCInitialization CustomResource To Be Ready
     Log To Console    DSCInitialization CustomResource Is Ready
     Log To COnsole    ${dsci}
 
+Wait For MaaS Portal To Be Available
+    [Documentation]   Wait for the Dashboard resource default-dashboard to exist, then wait ${timeout} seconds
+    ...               for its MaaSPortalAvailable condition to be True
+    [Arguments]     ${timeout}=600
+    Wait Until Keyword Succeeds    6 min    0 sec
+    ...    Is Resource Present    dashboards.components.platform.opendatahub.io    default-dashboard
+    ...    ${OPERATOR_NAMESPACE}      ${IS_PRESENT}
+    Log To Console    Waiting ${timeout} seconds for the MaaS Portal To Be Available
+    ${result} =    Run Process    oc wait dashboards.components.platform.opendatahub.io/default-dashboard --timeout\=${timeout}s --for condition\=MaaSPortalAvailable\=True    #robocop:disable
+    ...    shell=true    stderr=STDOUT
+    IF    ${result.rc} != ${0}
+        ${_}  ${dashboard} =    Run And Return Rc And Output    oc get dashboards.components.platform.opendatahub.io/default-dashboard -o yaml    #robocop:disable
+        Log To Console    ${dashboard}
+        FAIL    ${result.stdout}
+    END
+    Log To Console    MaaS Portal Is Available
+
 Apply DataScienceCluster CustomResource
     [Documentation]
     [Arguments]        ${dsc_name}=${DSC_NAME}    ${dsc_template}=${DSC_TEMPLATE}
@@ -1015,6 +1050,8 @@ Create DataScienceCluster CustomResource Using Test Variables
     FOR    ${cmp}    IN    @{components_to_fill}
             # Optional nested field. Apply Workbenches V2 To DSC Yaml writes it only when set.
             IF    '${cmp}' == 'workbenchesv2'    CONTINUE
+            # Optional nested field. Apply MaaS Portal To DSC Yaml writes it only when set.
+            IF    '${cmp}' == 'maasportal'    CONTINUE
             IF    $cmp not in $COMPONENTS
                 Run    sed -i'' -e 's/<${cmp}_value>/Removed/' ${file_path}dsc_apply.yml
             ELSE IF    '${COMPONENTS.${cmp}}' == 'Managed'
@@ -1034,6 +1071,7 @@ Create DataScienceCluster CustomResource Using Test Variables
             END
     END
     Apply Workbenches V2 To DSC Yaml    ${file_path}dsc_apply.yml
+    Apply MaaS Portal To DSC Yaml    ${file_path}dsc_apply.yml
     Add Model Cache Config To DSC Yaml    ${file_path}dsc_apply.yml
 
 Apply Workbenches V2 To DSC Yaml
@@ -1062,6 +1100,35 @@ DSC CRD Supports Workbenches V2
     ...                spec.components.workbenches.workbenchesV2.managementState.
     ${rc}    ${_} =    Run And Return Rc And Output
     ...    oc explain datasciencecluster.spec.components.workbenches.workbenchesV2.managementState
+    ${supported} =    Evaluate    ${rc} == 0
+    RETURN    ${supported}
+
+Apply MaaS Portal To DSC Yaml
+    [Documentation]    Sets dashboard.maasPortal.managementState from COMPONENTS.maasportal.
+    ...                Accepted values are Managed and Removed. When that key is absent, the block
+    ...                stays out of the DSC and the operator default (Removed) applies.
+    [Arguments]    ${dsc_yaml_path}
+    ${configured} =    Evaluate    "maasportal" in $COMPONENTS
+    IF    not ${configured}    RETURN
+    ${state} =    Set Variable    ${COMPONENTS.maasportal}
+    ${portal_ok} =    Evaluate    "${state}" in ("Managed", "Removed")
+    IF    not ${portal_ok}
+        Fail    dashboard.maasPortal.managementState must be Managed or Removed, got: ${state}
+    END
+    ${supported} =    DSC CRD Supports MaaS Portal
+    IF    not ${supported}
+        Fail    COMPONENTS.maasportal=${state} but this DSC CRD has no dashboard.maasPortal field
+    END
+    Log To Console    Setting dashboard.maasPortal.managementState=${state}
+    ${rc}    ${output} =    Run And Return Rc And Output
+    ...    yq -i '.spec.components.dashboard.maasPortal.managementState = "${state}"' ${dsc_yaml_path}
+    Should Be Equal As Integers    ${rc}    0    msg=Failed to set maasPortal managementState: ${output}
+
+DSC CRD Supports MaaS Portal
+    [Documentation]    Returns True when the served DataScienceCluster CRD exposes
+    ...                spec.components.dashboard.maasPortal.managementState.
+    ${rc}    ${_} =    Run And Return Rc And Output
+    ...    oc explain datasciencecluster.spec.components.dashboard.maasPortal.managementState
     ${supported} =    Evaluate    ${rc} == 0
     RETURN    ${supported}
 
@@ -1136,7 +1203,8 @@ Get DSC Component Path
     [Documentation]    Maps a suite component name to its v3 .spec.components jq/jsonpath (leading dot).
     ...                The v3 DSC reorg renamed modelregistry->aiHub, feastoperator->data.featureStore,
     ...                dataregistry->data.dataRegistry, dataconnecthub->data.dataConnectHub,
-    ...                and dashboard->dashboard.standard. workbenchesv2 is workbenches.workbenchesV2.
+    ...                and dashboard->dashboard.standard. workbenchesv2 is workbenches.workbenchesV2,
+    ...                and maasportal is dashboard.maasPortal.
     [Arguments]    ${component}
     IF    "${component}" == "modelregistry"
         RETURN    .spec.components.aiHub.managementState
@@ -1150,6 +1218,8 @@ Get DSC Component Path
         RETURN    .spec.components.dashboard.standard.managementState
     ELSE IF    "${component}" == "workbenchesv2"
         RETURN    .spec.components.workbenches.workbenchesV2.managementState
+    ELSE IF    "${component}" == "maasportal"
+        RETURN    .spec.components.dashboard.maasPortal.managementState
     END
     RETURN    .spec.components.${component}.managementState
 
@@ -1159,8 +1229,8 @@ Get DSC Component Patch
     ...                Mirrors Get DSC Component Path: the v3 DSC reorg renamed
     ...                modelregistry->aiHub, feastoperator->data.featureStore,
     ...                dataregistry->data.dataRegistry, dataconnecthub->data.dataConnectHub,
-    ...                and dashboard->dashboard.standard. workbenchesv2 is workbenches.workbenchesV2.
-    ...                An empty state clears that field.
+    ...                and dashboard->dashboard.standard. workbenchesv2 is workbenches.workbenchesV2,
+    ...                and maasportal is dashboard.maasPortal. An empty state clears either field.
     ...                All other components keep their flat name.
     ...                A flat .spec.components.${component}.managementState patch is silently
     ...                dropped for these renamed components on a v3-served DSC (RHOAIENG-101062).
@@ -1191,6 +1261,13 @@ Get DSC Component Patch
         END
         RETURN
         ...    {"spec":{"components":{"workbenches":{"workbenchesV2":{"managementState":"${state}"}}}}}
+    ELSE IF    "${component}" == "maasportal"
+        IF    "${state}" == "${EMPTY}"
+            RETURN
+            ...    {"spec":{"components":{"dashboard":{"maasPortal":{"managementState":null}}}}}
+        END
+        RETURN
+        ...    {"spec":{"components":{"dashboard":{"maasPortal":{"managementState":"${state}"}}}}}
     END
     RETURN    {"spec":{"components":{"${component}":{"managementState":"${state}"}}}}
 
@@ -1218,7 +1295,8 @@ Is Component Enabled
 Is Nested Component Enabled
     [Documentation]    Returns the enabled status of a nested component (true/false).
     ...                Nested MaaS components live under aigateway (modelsAsAService, batchGateway)
-    ...                on both the v2 and v3 DataScienceCluster schemas.
+    ...                on both the v2 and v3 DataScienceCluster schemas. Also used for
+    ...                workbenches (workbenchesV2) and dashboard (maasPortal).
     [Arguments]    ${parent_component}    ${nested_component}    ${dsc_name}=${DSC_NAME}
     ${return_code}    ${output} =    Run And Return Rc And Output    oc get datasciencecluster ${dsc_name} -o json | jq '.spec.components.${parent_component}.${nested_component}.managementState // "Removed"'  #robocop:disable
     Log    ${output}

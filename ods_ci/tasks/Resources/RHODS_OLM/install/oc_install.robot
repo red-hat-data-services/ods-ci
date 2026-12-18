@@ -73,10 +73,11 @@ ${AGENT_SANDBOX_OP_NAME}=  agent-sandbox-operator
 ${AGENT_SANDBOX_SUB_NAME}=  agent-sandbox-operator
 ${AGENT_SANDBOX_CHANNEL_NAME}=  preview-0.9
 ${AGENT_SANDBOX_NS}=  agent-sandbox-system
-${RHBK_OP_NAME}=  rhbk-operator
-${RHBK_SUB_NAME}=  rhbk-operator
-${RHBK_CHANNEL_NAME}=  stable-v26.6
-${RHBK_OP_NS}=  keycloak-operator
+${KEYCLOAK_OP_NAME}=  keycloak-operator
+${KEYCLOAK_SUB_NAME}=  keycloak-operator
+${KEYCLOAK_CHANNEL_NAME}=  fast
+${KEYCLOAK_OPERATOR_GROUP_NAME}=  keycloak-operator-group
+${KEYCLOAK_OP_NS}=  keycloak-system
 ${CERT_MANAGER_OP_NAME}=  openshift-cert-manager-operator
 ${CERT_MANAGER_SUB_NAME}=  openshift-cert-manager-operator
 ${CERT_MANAGER_CHANNEL_NAME}=  stable-v1
@@ -1545,32 +1546,34 @@ Install JobSet Operator Via Cli
     END
 
 Install Keycloak Operator Via Cli
-    [Documentation]    Install the Red Hat build of Keycloak Operator Via CLI into its own namespace, with an
-    ...                OperatorGroup that targets only that namespace. If rhbk-operator has a Subscription in any
-    ...                namespace, skips the install and its waits and checks nothing. The CLI uninstall leaves the
-    ...                operator, its namespace and CRDs; whoever sets INSTALL_KEYCLOAK_OPERATOR removes them by hand.
-    ${is_installed} =   Check If Operator Is Installed Via CLI   ${RHBK_OP_NAME}
+    [Documentation]    Install the community Keycloak Operator Via CLI from community-operators into keycloak-system,
+    ...                with an OperatorGroup that targets only that namespace, the way models-as-a-service
+    ...                scripts/setup-keycloak.sh installs it (same Subscription, OperatorGroup, channel and namespace).
+    ...                If keycloak-operator has a Subscription in any namespace, skips the install and its waits and
+    ...                checks nothing. The CLI uninstall leaves the operator, its namespace and CRDs; whoever sets
+    ...                INSTALL_KEYCLOAK_OPERATOR removes them by hand.
+    ${is_installed} =   Check If Operator Is Installed Via CLI   ${KEYCLOAK_OP_NAME}
     IF    ${is_installed}
-        Log To Console    message=Red Hat build of Keycloak Operator is already installed
+        Log To Console    message=Keycloak Operator is already installed
     ELSE
         ${rc}    ${out} =    Run And Return Rc And Output
-        ...    oc create namespace ${RHBK_OP_NS} --dry-run=client -o yaml | oc apply -f -
-        Should Be Equal As Integers    ${rc}    ${0}    msg=Failed to create namespace ${RHBK_OP_NS}: ${out}
-        Install ISV Operator From OperatorHub Via CLI    operator_name=${RHBK_OP_NAME}
-             ...    namespace=${RHBK_OP_NS}
-             ...    subscription_name=${RHBK_SUB_NAME}
-             ...    catalog_source_name=redhat-operators
-             ...    operator_group_name=${RHBK_OP_NAME}
-             ...    operator_group_ns=${RHBK_OP_NS}
-             ...    operator_group_target_ns=${RHBK_OP_NS}
-             ...    channel=${RHBK_CHANNEL_NAME}
+        ...    oc create namespace ${KEYCLOAK_OP_NS} --dry-run=client -o yaml | oc apply -f -
+        Should Be Equal As Integers    ${rc}    ${0}    msg=Failed to create namespace ${KEYCLOAK_OP_NS}: ${out}
+        Install ISV Operator From OperatorHub Via CLI    operator_name=${KEYCLOAK_OP_NAME}
+             ...    namespace=${KEYCLOAK_OP_NS}
+             ...    subscription_name=${KEYCLOAK_SUB_NAME}
+             ...    catalog_source_name=${COMMUNITY_OPERATORS_CS}
+             ...    operator_group_name=${KEYCLOAK_OPERATOR_GROUP_NAME}
+             ...    operator_group_ns=${KEYCLOAK_OP_NS}
+             ...    operator_group_target_ns=${KEYCLOAK_OP_NS}
+             ...    channel=${KEYCLOAK_CHANNEL_NAME}
         Wait Until Operator Subscription Last Condition Is
              ...    type=CatalogSourcesUnhealthy    status=False
-             ...    reason=AllCatalogSourcesHealthy    subscription_name=${RHBK_SUB_NAME}
-             ...    namespace=${RHBK_OP_NS}
+             ...    reason=AllCatalogSourcesHealthy    subscription_name=${KEYCLOAK_SUB_NAME}
+             ...    namespace=${KEYCLOAK_OP_NS}
              ...    retry=150
-        Wait Until Csv Is Ready    display_name=${RHBK_OP_NAME}
-             ...    operators_namespace=${RHBK_OP_NS}    timeout=5m
+        Wait Until Csv Is Ready    display_name=${KEYCLOAK_OP_NAME}
+             ...    operators_namespace=${KEYCLOAK_OP_NS}    timeout=5m
     END
 
 Install Kueue Dependencies

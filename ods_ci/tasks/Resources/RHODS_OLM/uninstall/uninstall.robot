@@ -17,21 +17,15 @@ ${CERT_MANAGER_NS}=    cert-manager-operator
 
 *** Keywords ***
 Uninstalling RHODS Operator
-  IF  "${cluster_type}" == "selfmanaged"
-      Set Global Variable    ${CATALOG_NAME}    rhoai-catalog-dev
-  ELSE
-      FAIL    Unsupported cluster_type "${cluster_type}": the managed service was removed in RHOAI 3.x
-  END
+  Validate RHOAI Install Type
+  Set Global Variable    ${CATALOG_NAME}    rhoai-catalog-dev
   Run Keywords
-  ...  Log  Uninstalling RHODS operator in ${cluster_type}  console=yes  AND
+  ...  Log  Uninstalling RHODS operator (${INSTALL_TYPE})  console=yes  AND
   ...  Uninstall RHODS
 
 Uninstall RHODS
-  IF  "${cluster_type}" == "selfmanaged"
-    Uninstall RHODS In Self Managed Cluster
-  ELSE
-    Fail  Unsupported cluster_type "${cluster_type}": the managed service was removed in RHOAI 3.x
-  END
+  Validate RHOAI Install Type
+  Uninstall RHODS In Self Managed Cluster
 
 Uninstall RHODS In Self Managed Cluster
   [Documentation]  Uninstall rhods from self-managed cluster

@@ -12,6 +12,9 @@ set -e
 #   $3 GPU_NODE_COUNT - Number of GPU nodes (default: 1)
 #   $4 GPU_COUNT      - GPUs per node (for GCP nvidia-* only) (default: 1)
 #   GPU_AVAILABILITY_ZONE - Optional zone override for the GPU MachineSet
+#   GPU_FALLBACK_ZONES     - GCP only: ordered list of zones retried when GPU
+#                            provisioning fails in the initial zone
+#                            (default: "us-central1-a us-central1-c")
 #
 # Parameter Logic:
 #   For GCP nvidia-* flavors: $3=GPU_NODE_COUNT, $4=GPU_COUNT
@@ -79,7 +82,7 @@ if [[ "$PROVIDER" == "AWS" && -n "${GPU_AVAILABILITY_ZONE:-}" ]]; then
   fi
   SOURCE_MACHINESET="machineset.machine.openshift.io/$SOURCE_MACHINESET_NAME"
 else
-  SOURCE_MACHINESET=$(oc get machinesets.machine.openshift.io -n openshift-machine-api -o name | head -n1)
+  SOURCE_MACHINESET=$(oc get machinesets.machine.openshift.io -n openshift-machine-api -l '!gpu-machineset' -o name | head -n1)
 fi
 
 echo "Using source MachineSet: $SOURCE_MACHINESET"
@@ -102,27 +105,72 @@ fi
 sed -i'' -e "s/INSTANCE_TYPE/$INSTANCE_TYPE/g" "$PROVIDER_OVERLAY_DIR/gpu.yaml"
 sed -i'' -e "s/GPU_NODE_COUNT/$GPU_NODE_COUNT/g" "$PROVIDER_OVERLAY_DIR/gpu.yaml"
 
-# create the new MachineSet using kustomize
-if [[ -n "${GPU_AVAILABILITY_ZONE:-}" ]]; then
-  if [[ "$PROVIDER" == "AWS" ]]; then
-    ZONE_EXPRESSION='.spec.template.spec.providerSpec.value.placement.availabilityZone = strenv(GPU_AVAILABILITY_ZONE)'
-  else
-    ZONE_EXPRESSION='.spec.template.spec.providerSpec.value.zone = strenv(GPU_AVAILABILITY_ZONE)'
-  fi
-
-  # Apply the zone after rendering so provider overlays cannot remove it.
-  oc kustomize "$PROVIDER_OVERLAY_DIR" \
-    | GPU_AVAILABILITY_ZONE="$GPU_AVAILABILITY_ZONE" yq "$ZONE_EXPRESSION" \
-    | oc apply -f -
+# Build the ordered list of zones to try.
+# The first entry preserves today's behaviour: the zone requested via
+# GPU_AVAILABILITY_ZONE, or "" to inherit the zone of the source MachineSet.
+# On GCP, failed attempts are retried in GPU_FALLBACK_ZONES - the zones that
+# have high-profile GPUs (e.g. NVIDIA A100) configured. The default matches
+# our us-central1 ClusterPools; override it for other regions/pools.
+if [[ "$PROVIDER" == "GCP" ]]; then
+  GPU_FALLBACK_ZONES="${GPU_FALLBACK_ZONES:-us-central1-a us-central1-c}"
 else
-  oc apply --kustomize "$PROVIDER_OVERLAY_DIR"
+  GPU_FALLBACK_ZONES=""
 fi
-# Add GPU label to the new machine-set
-oc patch machinesets.machine.openshift.io -n openshift-machine-api "$NEW_MACHINESET_NAME" -p '{"metadata":{"labels":{"gpu-machineset":"true"}}}' --type=merge
-# wait for the machine to be Ready
-echo "Waiting for GPU Node to be Ready"
-if ! oc wait --timeout="$MACHINE_WAIT_TIMEOUT" --for="jsonpath={.status.readyReplicas}=$GPU_NODE_COUNT" machinesets.machine.openshift.io "$NEW_MACHINESET_NAME" -n openshift-machine-api; then
+SOURCE_ZONE="$(yq -r '.spec.template.spec.providerSpec.value.zone // ""' "$MACHINESET_PATH")"
+SOURCE_REGION="${SOURCE_ZONE%-*}" # us-central1-b -> us-central1
+GPU_ZONE_ATTEMPTS=("${GPU_AVAILABILITY_ZONE:-}")
+for GPU_FALLBACK_ZONE in $GPU_FALLBACK_ZONES; do
+  # Skip zones already covered by the first attempt.
+  if [[ "$GPU_FALLBACK_ZONE" == "${GPU_AVAILABILITY_ZONE:-}" ||
+        "$GPU_FALLBACK_ZONE" == "$SOURCE_ZONE" ]]; then
+    continue
+  fi
+  # Skip fallback zones outside the cluster's region (unknown region -> keep).
+  if [[ -n "$SOURCE_REGION" && "$GPU_FALLBACK_ZONE" != "$SOURCE_REGION-"* ]]; then
+    continue
+  fi
+  GPU_ZONE_ATTEMPTS+=("$GPU_FALLBACK_ZONE")
+done
+
+# Create the new MachineSet using kustomize, once per candidate zone.
+# GPU_AVAILABILITY_ZONE doubles as the per-attempt zone so the existing
+# apply logic below is reused verbatim. Non-GCP providers always end up
+# with a single attempt, which is identical to the previous behaviour.
+ATTEMPT=0
+for GPU_AVAILABILITY_ZONE in "${GPU_ZONE_ATTEMPTS[@]}"; do
+  ATTEMPT=$((ATTEMPT + 1))
+  echo "GPU zone attempt $ATTEMPT of ${#GPU_ZONE_ATTEMPTS[@]}: ${GPU_AVAILABILITY_ZONE:-inherited from source MachineSet}"
+
+  if [[ -n "${GPU_AVAILABILITY_ZONE:-}" ]]; then
+    if [[ "$PROVIDER" == "AWS" ]]; then
+      ZONE_EXPRESSION='.spec.template.spec.providerSpec.value.placement.availabilityZone = strenv(GPU_AVAILABILITY_ZONE)'
+    else
+      ZONE_EXPRESSION='.spec.template.spec.providerSpec.value.zone = strenv(GPU_AVAILABILITY_ZONE)'
+    fi
+
+    # Apply the zone after rendering so provider overlays cannot remove it.
+    oc kustomize "$PROVIDER_OVERLAY_DIR" \
+      | GPU_AVAILABILITY_ZONE="$GPU_AVAILABILITY_ZONE" yq "$ZONE_EXPRESSION" \
+      | oc apply -f -
+  else
+    oc apply --kustomize "$PROVIDER_OVERLAY_DIR"
+  fi
+  # Add GPU label to the new machine-set
+  oc patch machinesets.machine.openshift.io -n openshift-machine-api "$NEW_MACHINESET_NAME" -p '{"metadata":{"labels":{"gpu-machineset":"true"}}}' --type=merge
+  # wait for the machine to be Ready
+  echo "Waiting for GPU Node to be Ready"
+  if oc wait --timeout="$MACHINE_WAIT_TIMEOUT" --for="jsonpath={.status.readyReplicas}=$GPU_NODE_COUNT" machinesets.machine.openshift.io "$NEW_MACHINESET_NAME" -n openshift-machine-api; then
+    exit 0
+  fi
   echo "Machine Set $NEW_MACHINESET_NAME does not have its Machines in Running status after $MACHINE_WAIT_TIMEOUT timeout"
-  echo "Please check the cluster"
-  exit 1
-fi
+  # A MachineSet keeps its failed Machines forever, so remove the whole set
+  # (machines included) before trying the next zone.
+  if [[ "$ATTEMPT" -lt "${#GPU_ZONE_ATTEMPTS[@]}" ]]; then
+    echo "Removing failed MachineSet $NEW_MACHINESET_NAME to retry in another zone"
+    oc delete machinesets.machine.openshift.io -n openshift-machine-api "$NEW_MACHINESET_NAME" --wait=true --timeout=5m
+  fi
+done
+
+echo "GPU node provisioning failed in every attempted zone"
+echo "Please check the cluster"
+exit 1

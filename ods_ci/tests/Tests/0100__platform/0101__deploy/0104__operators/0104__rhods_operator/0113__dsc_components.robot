@@ -34,6 +34,7 @@ ${ODH_MODEL_CONTROLLER_LABEL_SELECTOR}                      app=odh-model-contro
 ${ODH_MODEL_CONTROLLER_DEPLOYMENT_NAME}                     odh-model-controller
 ${MODELREGISTRY_CONTROLLER_LABEL_SELECTOR}                  control-plane=model-registry-operator
 ${MODELREGISTRY_CONTROLLER_DEPLOYMENT_NAME}                 model-registry-operator-controller-manager
+${MODELREGISTRY_OPERATOR_NS}                                ${MODEL_REGISTRY_OPERATOR_NAMESPACE}
 ${KSERVE_CONTROLLER_MANAGER_LABEL_SELECTOR}                 control-plane=kserve-controller-manager
 ${KSERVE_CONTROLLER_MANAGER_DEPLOYMENT_NAME}                kserve-controller-manager
 ${TRUSTYAI_CONTROLLER_MANAGER_LABEL_SELECTOR}               app.kubernetes.io/part-of=trustyai
@@ -595,13 +596,17 @@ Validate ModelRegistry Managed State
     ...    Integration
     Set DSC Component Managed State And Wait For Completion
     ...    modelregistry
-    ...    ${MODELREGISTRY_CONTROLLER__DEPLOYMENT_NAME}
-    ...    ${MODELREGISTRY_CONTROLLER__LABEL_SELECTOR}
-    Check That Image Pull Path Is Correct           ${MODELREGISTRY_CONTROLLER__DEPLOYMENT_NAME}    ${IMAGE_PULL_PATH}
+    ...    ${MODELREGISTRY_CONTROLLER_DEPLOYMENT_NAME}
+    ...    ${MODELREGISTRY_CONTROLLER_LABEL_SELECTOR}
+    ...    namespace=${MODELREGISTRY_OPERATOR_NS}
+    Check That Image Pull Path Is Correct
+    ...    ${MODELREGISTRY_CONTROLLER_DEPLOYMENT_NAME}
+    ...    ${IMAGE_PULL_PATH}
+    ...    namespace=${MODELREGISTRY_OPERATOR_NS}
 
     Check Model Registry Namespace
 
-    [Teardown]      Restore DSC Component State     modelregistry       ${MODELREGISTRY_CONTROLLER__DEPLOYMENT_NAME}        ${MODELREGISTRY_CONTROLLER__LABEL_SELECTOR}     ${SAVED_MANAGEMENT_STATES.MODELREGISTRY}
+    [Teardown]      Restore DSC Component State     modelregistry       ${MODELREGISTRY_CONTROLLER_DEPLOYMENT_NAME}        ${MODELREGISTRY_CONTROLLER_LABEL_SELECTOR}     ${SAVED_MANAGEMENT_STATES.MODELREGISTRY}    ${MODELREGISTRY_OPERATOR_NS}
 
 Validate ModelRegistry Removed State
     [Documentation]    Validate that ModelRegistry management state Removed does remove relevant resources.
@@ -611,19 +616,20 @@ Validate ModelRegistry Removed State
     ...    RHOAIENG-10404
     ...    modelregistry-removed
     ...    Integration
-    # Properly validate Removed state by first setting to Manged, which will ensure that namspace
+    # Properly validate Removed state by first setting to Managed, which will ensure that namespace
     # was created as needed for later validating that namespace persisted when component is Removed
-    [Setup]     Set DSC Component Managed State And Wait For Completion     modelregistry       ${MODELREGISTRY_CONTROLLER__DEPLOYMENT_NAME}        ${MODELREGISTRY_CONTROLLER__LABEL_SELECTOR}
+    [Setup]     Set DSC Component Managed State And Wait For Completion     modelregistry       ${MODELREGISTRY_CONTROLLER_DEPLOYMENT_NAME}        ${MODELREGISTRY_CONTROLLER_LABEL_SELECTOR}    namespace=${MODELREGISTRY_OPERATOR_NS}
 
     Set DSC Component Removed State And Wait For Completion
     ...    modelregistry
-    ...    ${MODELREGISTRY_CONTROLLER__DEPLOYMENT_NAME}
-    ...    ${MODELREGISTRY_CONTROLLER__LABEL_SELECTOR}
+    ...    ${MODELREGISTRY_CONTROLLER_DEPLOYMENT_NAME}
+    ...    ${MODELREGISTRY_CONTROLLER_LABEL_SELECTOR}
+    ...    namespace=${MODELREGISTRY_OPERATOR_NS}
 
-    # Note: Model Registry namespace will not be deleted when component state changed from Manged to Removed
+    # Note: Model Registry namespace will not be deleted when component state changed from Managed to Removed
     Check Model Registry Namespace
 
-    [Teardown]      Restore DSC Component State     modelregistry       ${MODELREGISTRY_CONTROLLER__DEPLOYMENT_NAME}        ${MODELREGISTRY_CONTROLLER__LABEL_SELECTOR}     ${SAVED_MANAGEMENT_STATES.MODELREGISTRY}
+    [Teardown]      Restore DSC Component State     modelregistry       ${MODELREGISTRY_CONTROLLER_DEPLOYMENT_NAME}        ${MODELREGISTRY_CONTROLLER_LABEL_SELECTOR}     ${SAVED_MANAGEMENT_STATES.MODELREGISTRY}    ${MODELREGISTRY_OPERATOR_NS}
 
 Validate KServe Controller Manager Managed State
     [Documentation]    Validate that the DSC KServe Controller Manager component Managed state creates the expected resources,

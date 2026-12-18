@@ -31,7 +31,7 @@ Set DSC Component Managed State And Wait For Completion
     END
 
     IF     ${wait_for_completion}
-            Wait For Resources To Be Available    ${deployment_name}    ${label_selector}
+            Wait For Resources To Be Available    ${deployment_name}    ${label_selector}    ${namespace}
     END
 
 Set DSC Component Unmanaged State And Wait For Completion
@@ -81,7 +81,7 @@ Restore DSC Component State
     ${current_state}=    Get DSC Component State    ${DSC_NAME}    ${component}    ${OPERATOR_NS}
     IF    "${current_state}" != "${saved_state}"
         IF    "${saved_state}" == "Managed"
-            Set DSC Component Managed State And Wait For Completion    ${component}    ${deployment_name}    ${LABEL_SELECTOR}
+            Set DSC Component Managed State And Wait For Completion    ${component}    ${deployment_name}    ${LABEL_SELECTOR}    ${namespace}
         ELSE IF    "${saved_state}" == "Removed"
             Set DSC Component Removed State And Wait For Completion    ${component}    ${deployment_name}    ${LABEL_SELECTOR}      ${namespace}
         ELSE IF    "${saved_state}" == "Unmanaged"

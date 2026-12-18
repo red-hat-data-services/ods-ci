@@ -81,11 +81,14 @@ Restore DSC Component State
     ${current_state}=    Get DSC Component State    ${DSC_NAME}    ${component}    ${OPERATOR_NS}
     IF    "${current_state}" != "${saved_state}"
         IF    "${saved_state}" == "Managed"
-            Set DSC Component Managed State And Wait For Completion    ${component}    ${deployment_name}    ${LABEL_SELECTOR}    ${namespace}
+            Set DSC Component Managed State And Wait For Completion
+            ...    ${component}    ${deployment_name}    ${LABEL_SELECTOR}    ${namespace}
         ELSE IF    "${saved_state}" == "Removed"
-            Set DSC Component Removed State And Wait For Completion    ${component}    ${deployment_name}    ${LABEL_SELECTOR}      ${namespace}
+            Set DSC Component Removed State And Wait For Completion
+            ...    ${component}    ${deployment_name}    ${LABEL_SELECTOR}    ${namespace}
         ELSE IF    "${saved_state}" == "Unmanaged"
-            Set DSC Component Unmanaged State And Wait For Completion    ${component}     ${deployment_name}    ${LABEL_SELECTOR}      ${namespace}
+            Set DSC Component Unmanaged State And Wait For Completion
+            ...    ${component}    ${deployment_name}    ${LABEL_SELECTOR}    ${namespace}
         ELSE
             FAIL    Component ${component} state "${saved_state}" not supported at this time
         END

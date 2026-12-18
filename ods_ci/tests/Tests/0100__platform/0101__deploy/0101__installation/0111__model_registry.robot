@@ -52,7 +52,7 @@ Registry Suite Setup
     ${REGISTRY} =    Is Component Enabled    modelregistry    ${DSC_NAME}
     IF    "${REGISTRY}" == "false"    Enable Component    modelregistry
     Set Suite Variable     ${REGISTRY}
-    ${mr_op_ns}=    Wait Until Keyword Succeeds    400s    5s
+    ${mr_op_ns} =    Wait Until Keyword Succeeds    400s    5s
     ...    Resolve Model Registry Operator Namespace
     Set Suite Variable    ${MODEL_REGISTRY_NS}    ${mr_op_ns}
 

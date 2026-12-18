@@ -308,7 +308,7 @@ Verify RHODS Installation
   ${modelregistry} =    Is Component Enabled    modelregistry    ${DSC_NAME}
   IF    "${modelregistry}" == "true"
     # 2.25.15+ deploys into model-registry-operator-system; older builds keep APPLICATIONS_NAMESPACE
-    ${mr_op_ns}=    Wait Until Keyword Succeeds    400s    5s
+    ${mr_op_ns} =    Wait Until Keyword Succeeds    400s    5s
     ...    Resolve Model Registry Operator Namespace
     Wait For Deployment Replica To Be Ready    namespace=${mr_op_ns}
     ...    label_selector=app.kubernetes.io/part-of=model-registry-operator    timeout=400s
@@ -1128,8 +1128,9 @@ Resolve Model Registry Operator Namespace
     [Documentation]    Return namespace hosting the model-registry-operator Deployment.
     ...    From RHOAI 2.25.15 the operator runs in ${MODEL_REGISTRY_OPERATOR_NAMESPACE};
     ...    earlier builds keep it in ${APPLICATIONS_NAMESPACE}.
-    ${rc}    ${ns}=    Run And Return Rc And Output
-    ...    oc get deploy -A -l app.kubernetes.io/part-of=model-registry-operator -o jsonpath='{.items[0].metadata.namespace}'
+    ${rc}    ${ns} =    Run And Return Rc And Output
+    ...    oc get deploy -A -l app.kubernetes.io/part-of=model-registry-operator
+    ...    -o jsonpath='{.items[0].metadata.namespace}'
     IF    ${rc} != 0 or "${ns}" == "${EMPTY}"
         Fail    msg=model-registry-operator Deployment not found in any namespace
     END

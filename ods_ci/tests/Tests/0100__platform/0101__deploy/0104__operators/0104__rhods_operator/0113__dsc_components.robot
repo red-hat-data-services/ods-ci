@@ -34,7 +34,8 @@ ${ODH_MODEL_CONTROLLER_LABEL_SELECTOR}                      app=odh-model-contro
 ${ODH_MODEL_CONTROLLER_DEPLOYMENT_NAME}                     odh-model-controller
 ${MODELREGISTRY_CONTROLLER_LABEL_SELECTOR}                  control-plane=model-registry-operator
 ${MODELREGISTRY_CONTROLLER_DEPLOYMENT_NAME}                 model-registry-operator-controller-manager
-${MODELREGISTRY_OPERATOR_NS}                                ${MODEL_REGISTRY_OPERATOR_NAMESPACE}
+# Set after enabling modelregistry (2.25.15+: model-registry-operator-system; older: APPLICATIONS_NAMESPACE)
+${MODELREGISTRY_OPERATOR_NS}                                ${EMPTY}
 ${KSERVE_CONTROLLER_MANAGER_LABEL_SELECTOR}                 control-plane=kserve-controller-manager
 ${KSERVE_CONTROLLER_MANAGER_DEPLOYMENT_NAME}                kserve-controller-manager
 ${TRUSTYAI_CONTROLLER_MANAGER_LABEL_SELECTOR}               app.kubernetes.io/part-of=trustyai
@@ -594,11 +595,7 @@ Validate ModelRegistry Managed State
     ...    RHOAIENG-10404
     ...    modelregistry-managed
     ...    Integration
-    Set DSC Component Managed State And Wait For Completion
-    ...    modelregistry
-    ...    ${MODELREGISTRY_CONTROLLER_DEPLOYMENT_NAME}
-    ...    ${MODELREGISTRY_CONTROLLER_LABEL_SELECTOR}
-    ...    namespace=${MODELREGISTRY_OPERATOR_NS}
+    Enable Model Registry And Resolve Operator Namespace
     Check That Image Pull Path Is Correct
     ...    ${MODELREGISTRY_CONTROLLER_DEPLOYMENT_NAME}
     ...    ${IMAGE_PULL_PATH}
@@ -606,7 +603,7 @@ Validate ModelRegistry Managed State
 
     Check Model Registry Namespace
 
-    [Teardown]      Restore DSC Component State     modelregistry       ${MODELREGISTRY_CONTROLLER_DEPLOYMENT_NAME}        ${MODELREGISTRY_CONTROLLER_LABEL_SELECTOR}     ${SAVED_MANAGEMENT_STATES.MODELREGISTRY}    ${MODELREGISTRY_OPERATOR_NS}
+    [Teardown]    Restore Model Registry DSC State
 
 Validate ModelRegistry Removed State
     [Documentation]    Validate that ModelRegistry management state Removed does remove relevant resources.
@@ -618,7 +615,7 @@ Validate ModelRegistry Removed State
     ...    Integration
     # Properly validate Removed state by first setting to Managed, which will ensure that namespace
     # was created as needed for later validating that namespace persisted when component is Removed
-    [Setup]     Set DSC Component Managed State And Wait For Completion     modelregistry       ${MODELREGISTRY_CONTROLLER_DEPLOYMENT_NAME}        ${MODELREGISTRY_CONTROLLER_LABEL_SELECTOR}    namespace=${MODELREGISTRY_OPERATOR_NS}
+    [Setup]    Enable Model Registry And Resolve Operator Namespace
 
     Set DSC Component Removed State And Wait For Completion
     ...    modelregistry
@@ -629,7 +626,7 @@ Validate ModelRegistry Removed State
     # Note: Model Registry namespace will not be deleted when component state changed from Managed to Removed
     Check Model Registry Namespace
 
-    [Teardown]      Restore DSC Component State     modelregistry       ${MODELREGISTRY_CONTROLLER_DEPLOYMENT_NAME}        ${MODELREGISTRY_CONTROLLER_LABEL_SELECTOR}     ${SAVED_MANAGEMENT_STATES.MODELREGISTRY}    ${MODELREGISTRY_OPERATOR_NS}
+    [Teardown]    Restore Model Registry DSC State
 
 Validate KServe Controller Manager Managed State
     [Documentation]    Validate that the DSC KServe Controller Manager component Managed state creates the expected resources,
@@ -831,6 +828,32 @@ Validate Support For Configuration Of Controller Resources
 
 
 *** Keywords ***
+Enable Model Registry And Resolve Operator Namespace
+    [Documentation]    Set modelregistry Managed without waiting on a fixed NS, then resolve where the
+    ...    operator Deployment landed (model-registry-operator-system on 2.25.15+, else APPLICATIONS_NAMESPACE)
+    ...    and wait for resources there. Handles initial Removed (no Deployment yet).
+    Set DSC Component Managed State And Wait For Completion
+    ...    modelregistry
+    ...    ${MODELREGISTRY_CONTROLLER_DEPLOYMENT_NAME}
+    ...    ${MODELREGISTRY_CONTROLLER_LABEL_SELECTOR}
+    ...    wait_for_completion=False
+    ${mr_ns} =    Wait Until Keyword Succeeds    400s    5s
+    ...    Resolve Model Registry Operator Namespace
+    Set Suite Variable    ${MODELREGISTRY_OPERATOR_NS}    ${mr_ns}
+    Wait For Resources To Be Available
+    ...    ${MODELREGISTRY_CONTROLLER_DEPLOYMENT_NAME}
+    ...    ${MODELREGISTRY_CONTROLLER_LABEL_SELECTOR}
+    ...    ${MODELREGISTRY_OPERATOR_NS}
+
+Restore Model Registry DSC State
+    [Documentation]    Restore modelregistry to the suite-saved management state using the resolved operator NS
+    Restore DSC Component State
+    ...    modelregistry
+    ...    ${MODELREGISTRY_CONTROLLER_DEPLOYMENT_NAME}
+    ...    ${MODELREGISTRY_CONTROLLER_LABEL_SELECTOR}
+    ...    ${SAVED_MANAGEMENT_STATES.MODELREGISTRY}
+    ...    ${MODELREGISTRY_OPERATOR_NS}
+
 Suite Setup
     [Documentation]    Suite Setup
     RHOSi Setup

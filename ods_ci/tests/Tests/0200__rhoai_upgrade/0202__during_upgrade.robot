@@ -5,6 +5,8 @@ Resource            ../../Resources/ODS.robot
 Resource            ../../Resources/Common.robot
 Library             DebugLibrary
 
+Suite Setup         RHOSi Setup
+
 Test Tags           DuringUpgrade
 
 *** Variables ***
@@ -18,7 +20,7 @@ Upgrade RHODS
     ${initial_version} =    Get RHODS Version
     ${initial_creation_date} =      Get Operator Pod Creation Date
     Set Suite Variable    ${UPDATE_CHANNEL}    ${UPGRADE_TO_UPDATE_CHANNEL}
-    Install RHODS   ${CLUSTER_TYPE}    ${UPGRADE_ODS_BUILD_URL}    Manual    ${UPGRADE_TO_VERSION}    True
+    Install RHODS   ${UPGRADE_ODS_BUILD_URL}    Manual    ${UPGRADE_TO_VERSION}    True
     RHODS Version Should Be Greater Than        ${initial_version}
     Operator Pod Creation Date Should Be Updated        ${initial_creation_date}
     OpenShiftLibrary.Wait For Pods Status       namespace=${OPERATOR_NAMESPACE}     timeout=300

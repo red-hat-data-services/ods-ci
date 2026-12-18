@@ -79,9 +79,20 @@ Required Global Variables Should Exist
     Variable Should Exist    ${MODEL_REGISTRY_NAMESPACE}
 
 Fetch Cluster Type By Domain
-    [Documentation]    This Keyword outputs the kind of cluster. The managed service was removed in
-    ...    RHOAI 3.x, so a cluster is always self-managed.
-    Set Global Variable    ${CLUSTER_TYPE}    selfmanaged
+    [Documentation]    Preserves CLUSTER_TYPE from test-variables.yml when provided (managed OCP vs
+    ...    selfmanaged OCP), or infers it from the console URL domain when unset.
+    ${configured} =    Get Variable Value    ${CLUSTER_TYPE}    ${EMPTY}
+    IF    $configured in ['selfmanaged', 'managed', 'xKS']
+        Set Global Variable    ${CLUSTER_TYPE}    ${configured}
+        RETURN
+    END
+    ${matches} =    Get Regexp Matches    ${OCP_CONSOLE_URL}    rh-ods|rhaiseng
+    ${matches_len} =    Get Length    ${matches}
+    IF    $matches_len == 0
+        Set Global Variable    ${CLUSTER_TYPE}    managed
+    ELSE
+        Set Global Variable    ${CLUSTER_TYPE}    selfmanaged
+    END
 
 Assign Vars According To Product
     [Documentation]    Assign vars related to product

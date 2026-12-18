@@ -6,6 +6,7 @@ Library    OperatingSystem
 Resource   ../../../../tests/Resources/Page/Operators/ISVs.resource
 Resource   ../../../../tests/Resources/Page/OCPDashboard/UserManagement/Groups.robot
 Resource   ../../../../tests/Resources/OCP.resource
+Resource   ../config/cluster.robot
 
 
 *** Variables ***
@@ -116,13 +117,11 @@ ${COMPONENT_NAMES}=    ${EMPTY}
 
 *** Keywords ***
 Install RHODS
-  [Arguments]  ${cluster_type}     ${image_url}     ${install_plan_approval}
+  [Arguments]  ${image_url}     ${install_plan_approval}
   ...    ${rhoai_version}=${EMPTY}    ${is_upgrade}=False
-  Log    Start installing RHOAI with:\n\- cluster type: ${cluster_type}\n\- image_url: ${image_url}\n\- update_channel: ${UPDATE_CHANNEL}    console=yes    #robocop:disable
+  Validate RHOAI Install Type
+  Log    Start installing RHOAI with:\n\- install type: ${INSTALL_TYPE}\n\- image_url: ${image_url}\n\- update_channel: ${UPDATE_CHANNEL}    console=yes    #robocop:disable
   Log    \- rhoai_version: ${rhoai_version}\n\- is_upgrade: ${is_upgrade}\n\- install_plan_approval: ${install_plan_approval}\n\- CATALOG_SOURCE: ${CATALOG_SOURCE}   console=yes    #robocop:disable
-  IF  "${cluster_type}" != "selfmanaged"
-      FAIL    Unsupported cluster_type "${cluster_type}": only selfmanaged is supported since RHOAI 3.x
-  END
   ${is_mapt_test_env} =    Evaluate    $TEST_ENV.endswith("_MAPT")
   IF    ${is_mapt_test_env}    Enable Cluster Monitoring For MAPT Environment
   Assign Vars According To Product
@@ -148,45 +147,43 @@ Install RHODS
   ELSE
        ${csv_display_name} =    Set Variable    ${RHODS_CSV_DISPLAY}
   END
-  IF   "${cluster_type}" == "selfmanaged"
-      ${is_cli_install} =    Evaluate    "${INSTALL_TYPE}" in ["Cli", "Kustomize"]
-      IF  "${TEST_ENV}" in "${SUPPORTED_TEST_ENV}" and ${is_cli_install}
-          IF  "${is_upgrade}" == "False"
-              Install RHODS In Self Managed Cluster Using CLI  ${image_url}
-          ELSE
-              Upgrade RHODS In Self Managed Cluster Using CLI  ${image_url}     ${rhoai_version}
-          END
-      ELSE IF  "${TEST_ENV}" in "${SUPPORTED_TEST_ENV}" and "${INSTALL_TYPE}" == "Helm"
-             Install RHOAI In Self Managed Cluster Using Helm  ${enable_new_observability_stack}
-             ...    ${GITOPS_REPO_BRANCH}    ${GITOPS_REPO_URL}    ${image_url}
-      ELSE IF  "${TEST_ENV}" in "${SUPPORTED_TEST_ENV}" and "${INSTALL_TYPE}" == "OperatorHub"
-          IF  "${is_upgrade}" == "False"
-              ${file_path} =    Set Variable    tasks/Resources/RHODS_OLM/install/
-              ${starting_csv} =  Set Variable    ""
-              IF  "${rhoai_version}" != "${EMPTY}"
-                  Log    Start installing "${OPERATOR_NAME}" with version: ${rhoai_version}    console=yes
-                  ${starting_csv} =  Set Variable    ${OPERATOR_NAME}.${rhoai_version}
-              END
-              Log    rhoai_version is: "${rhoai_version}"    console=yes
-              Log    OPERATOR_NAME is: "${OPERATOR_NAME}"    console=yes
-              Log    starting_csv is: "${starting_csv}"    console=yes
-              ${destination_file} =    Set Variable    ${file_path}cs_apply.yaml
-              Copy File    source=${file_path}cs_template.yaml    destination=${destination_file}
-              Run    sed -i'' -e 's/<CATALOG_SOURCE>/${CATALOG_SOURCE}/' ${destination_file}
-              Run    sed -i'' -e 's/<OPERATOR_NAME>/${OPERATOR_NAME}/' ${destination_file}
-              Run    sed -i'' -e 's/<OPERATOR_NAMESPACE>/${OPERATOR_NAMESPACE}/' ${destination_file}
-              Run    sed -i'' -e 's/<UPDATE_CHANNEL>/${UPDATE_CHANNEL}/' ${destination_file}
-              Run    sed -i'' -e 's/<STARTING_CSV>/${starting_csv}/' ${destination_file}
-              Run    sed -i'' -e 's/<INSTALL_PLAN_APPROVAL>/${install_plan_approval}/' ${destination_file}
-              Oc Apply   kind=List   src=${destination_file}
-              Remove File    ${destination_file}
-          ELSE
-              Set Subscription Update Channel    ${OPERATOR_NAMESPACE}    ${UPDATE_CHANNEL}    ${OPERATOR_NAME}
-          END
-          Wait For Installplan And Approve It    ${OPERATOR_NAMESPACE}    ${OPERATOR_NAME}    ${OPERATOR_SUBSCRIPTION_NAME}    ${rhoai_version}    #robocop:disable
+  ${is_cli_install} =    Evaluate    "${INSTALL_TYPE}" in ["Cli", "Kustomize"]
+  IF  "${TEST_ENV}" in "${SUPPORTED_TEST_ENV}" and ${is_cli_install}
+      IF  "${is_upgrade}" == "False"
+          Install RHODS In Self Managed Cluster Using CLI  ${image_url}
       ELSE
-           FAIL    Provided test environment and install type is not supported
+          Upgrade RHODS In Self Managed Cluster Using CLI  ${image_url}     ${rhoai_version}
       END
+  ELSE IF  "${TEST_ENV}" in "${SUPPORTED_TEST_ENV}" and "${INSTALL_TYPE}" == "Helm"
+      Install RHOAI In Self Managed Cluster Using Helm  ${enable_new_observability_stack}
+      ...    ${GITOPS_REPO_BRANCH}    ${GITOPS_REPO_URL}    ${image_url}
+  ELSE IF  "${TEST_ENV}" in "${SUPPORTED_TEST_ENV}" and "${INSTALL_TYPE}" == "OperatorHub"
+      IF  "${is_upgrade}" == "False"
+          ${file_path} =    Set Variable    tasks/Resources/RHODS_OLM/install/
+          ${starting_csv} =  Set Variable    ""
+          IF  "${rhoai_version}" != "${EMPTY}"
+              Log    Start installing "${OPERATOR_NAME}" with version: ${rhoai_version}    console=yes
+              ${starting_csv} =  Set Variable    ${OPERATOR_NAME}.${rhoai_version}
+          END
+          Log    rhoai_version is: "${rhoai_version}"    console=yes
+          Log    OPERATOR_NAME is: "${OPERATOR_NAME}"    console=yes
+          Log    starting_csv is: "${starting_csv}"    console=yes
+          ${destination_file} =    Set Variable    ${file_path}cs_apply.yaml
+          Copy File    source=${file_path}cs_template.yaml    destination=${destination_file}
+          Run    sed -i'' -e 's/<CATALOG_SOURCE>/${CATALOG_SOURCE}/' ${destination_file}
+          Run    sed -i'' -e 's/<OPERATOR_NAME>/${OPERATOR_NAME}/' ${destination_file}
+          Run    sed -i'' -e 's/<OPERATOR_NAMESPACE>/${OPERATOR_NAMESPACE}/' ${destination_file}
+          Run    sed -i'' -e 's/<UPDATE_CHANNEL>/${UPDATE_CHANNEL}/' ${destination_file}
+          Run    sed -i'' -e 's/<STARTING_CSV>/${starting_csv}/' ${destination_file}
+          Run    sed -i'' -e 's/<INSTALL_PLAN_APPROVAL>/${install_plan_approval}/' ${destination_file}
+          Oc Apply   kind=List   src=${destination_file}
+          Remove File    ${destination_file}
+      ELSE
+          Set Subscription Update Channel    ${OPERATOR_NAMESPACE}    ${UPDATE_CHANNEL}    ${OPERATOR_NAME}
+      END
+      Wait For Installplan And Approve It    ${OPERATOR_NAMESPACE}    ${OPERATOR_NAME}    ${OPERATOR_SUBSCRIPTION_NAME}    ${rhoai_version}    #robocop:disable
+  ELSE
+      FAIL    Provided test environment and install type is not supported
   END
   Wait Until Csv Is Ready    display_name=${csv_display_name}    operators_namespace=${OPERATOR_NAMESPACE}
   # Approve any pending installplans for transitive OLM dependencies (e.g. ServiceMesh)
@@ -334,9 +331,7 @@ Get Helm Path For Component
     RETURN    ${EMPTY}
 
 Verify RHODS Installation
-  IF  "${cluster_type}" != "selfmanaged"
-      FAIL    Unsupported cluster_type "${cluster_type}": the managed service was removed in RHOAI 3.x
-  END
+  Validate RHOAI Install Type
 
   IF    "${UPDATE_CHANNEL}" == "odh-stable"
       Set Global Variable    ${DASHBOARD_APP_NAME}    rhods-dashboard

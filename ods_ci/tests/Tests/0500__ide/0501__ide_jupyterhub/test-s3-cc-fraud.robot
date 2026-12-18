@@ -28,4 +28,4 @@ Can Login to Jupyterhub
 Can Spawn Notebook
   [Tags]  Tier1  ODS-902  ODS-904
   Fix Spawner Status
-  Spawn Notebooks And Set S3 Credentials    image=science-notebook
+  Spawn Notebooks And Set S3 Credentials    image=jupyter-universal-notebook

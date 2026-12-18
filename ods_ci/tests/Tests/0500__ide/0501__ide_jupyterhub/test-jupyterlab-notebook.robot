@@ -33,7 +33,7 @@ Can Login to Jupyterhub
 Can Spawn Notebook
   [Tags]  Tier1
   Fix Spawner Status
-  Spawn Notebook With Arguments  image=science-notebook
+  Spawn Notebook With Arguments  image=jupyter-universal-notebook
 
 Can Launch Python3 Smoke Test Notebook
   [Tags]  Tier1  ODS-906

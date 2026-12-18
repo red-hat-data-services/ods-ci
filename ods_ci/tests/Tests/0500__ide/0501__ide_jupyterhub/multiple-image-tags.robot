@@ -8,7 +8,10 @@ Test Tags       JupyterHub
 
 
 *** Variables ***
-@{IMAGE_LIST}    minimal-notebook    science-notebook    tensorflow    pytorch    minimal-gpu
+# GPU omitted: jupyter-universal-gpu-notebook currently ships a single tag (e.g. 3.7),
+# so the Versions dropdown / N and N-1 assertion does not apply until a previous tag exists.
+@{IMAGE_LIST}    jupyter-universal-notebook    code-server-minimal-notebook
+# ...    jupyter-universal-gpu-notebook
 
 
 *** Test Cases ***

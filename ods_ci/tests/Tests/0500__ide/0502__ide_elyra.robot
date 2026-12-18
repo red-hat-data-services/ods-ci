@@ -34,27 +34,27 @@ ${ENVS_LIST} =    ${NONE}
 
 
 *** Test Cases ***
-Verify Pipelines Integration With Elyra When Using Standard Data Science Image
-    [Documentation]    Verifies that a workbench using the Jupyter | Data Science | CPU | Python 3.12 Image can be used to
+Verify Pipelines Integration With Elyra When Using Jupyter CPU Image
+    [Documentation]    Verifies that a workbench using the Jupyter | CPU | Python 3.12 Image can be used to
     ...    create and run a Pipeline
     [Tags]    Smoke    ODS-2197
     [Timeout]    10m
     Verify Pipelines Integration With Elyra Running Hello World Pipeline Test
-    ...    img=Jupyter | Data Science | CPU | Python 3.12
-    ...    runtime_image=Runtime | Datascience | CPU | Python 3.12 | Latest (Deprecated)
-    ...    pipeline_name=standard-data-science-pipeline
+    ...    img=Jupyter | CPU | Python 3.12
+    ...    runtime_image=Runtime | CPU | Python 3.12 | Latest
+    ...    pipeline_name=jupyter-cpu-pipeline
 
-Verify Pipelines Integration With Elyra When Using Standard Data Science Based Images
-    [Documentation]    Verifies that a workbench using an image based on the Jupyter | Data Science | CPU | Python 3.12 Image
-    ...    can be used to create and run a Pipeline
+Verify Pipelines Integration With Elyra When Using Jupyter Images With Elyra
+    [Documentation]    Verifies that workbenches using Jupyter images that ship Elyra
+    ...    (Jupyter | CPU and Jupyter | CUDA) can create and run a Pipeline
+    ...    Note: Code Server is excluded — it has no JupyterLab/Elyra.
     ...    Note: this a templated test case
     ...    (more info at https://robotframework.org/robotframework/latest/RobotFrameworkUserGuide.html#test-templates)
     [Template]    Verify Pipelines Integration With Elyra Running Hello World Pipeline Test
     [Tags]        Tier1    ODS-2271
     [Timeout]     40m
-    Jupyter | PyTorch | CUDA | Python 3.12       Runtime | Datascience | CPU | Python 3.12 | Latest (Deprecated)    pytorch-pipeline      600s
-    Jupyter | TensorFlow | CUDA | Python 3.12    Runtime | Datascience | CPU | Python 3.12 | Latest (Deprecated)    tensorflow-pipeline   600s
-    Jupyter | TrustyAI | CPU | Python 3.12       Runtime | Datascience | CPU | Python 3.12 | Latest (Deprecated)    trustyai-pipeline     600s
+    Jupyter | CPU | Python 3.12     Runtime | CPU | Python 3.12 | Latest     jupyter-cpu-pipeline     600s
+    Jupyter | CUDA | Python 3.12    Runtime | CUDA | Python 3.12 | Latest    jupyter-cuda-pipeline    600s
 
 
 *** Keywords ***

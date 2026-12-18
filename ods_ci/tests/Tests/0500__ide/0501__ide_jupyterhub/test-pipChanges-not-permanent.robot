@@ -21,7 +21,7 @@ Verify pip Changes not permanent
     Stop JupyterLab Notebook Server
     Capture Page Screenshot
     Fix Spawner Status
-    Spawn Notebook With Arguments    image=minimal-notebook
+    Spawn Notebook With Arguments    image=jupyter-universal-notebook
     Verify Package Is Not Installed In JupyterLab  paramiko
     Capture Page Screenshot
 
@@ -32,4 +32,4 @@ Test Setup
     Begin Web Test
     Wait For RHODS Dashboard To Load
     Launch JupyterHub Spawner From Dashboard
-    Spawn Notebook With Arguments    image=minimal-notebook
+    Spawn Notebook With Arguments    image=jupyter-universal-notebook

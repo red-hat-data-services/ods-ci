@@ -131,6 +131,11 @@ Install RHODS
   IF    ${is_mapt_test_env}    Enable Cluster Monitoring For MAPT Environment
   Assign Vars According To Product
   ${enable_new_observability_stack} =    Is New Observability Stack Enabled
+  ${install_keycloak_operator} =    Get Variable Value    ${INSTALL_KEYCLOAK_OPERATOR}    false
+  ${install_keycloak_operator} =    Convert To Boolean    ${install_keycloak_operator}
+  IF    ${install_keycloak_operator} and "${INSTALL_TYPE}" in ["Helm", "Kustomize"]
+      Log To Console    INSTALL_KEYCLOAK_OPERATOR ignored for INSTALL_TYPE ${INSTALL_TYPE} (Cli and OperatorHub only)
+  END
   IF  "${INSTALL_TYPE}" == "Helm"
     Parse Component Names For Helm Install
     Log To Console    Helm installation handles dependencies and operator together
@@ -144,8 +149,6 @@ Install RHODS
     IF    ${enable_new_observability_stack}
             Install Observability Dependencies
     END
-    ${install_keycloak_operator} =    Get Variable Value    ${INSTALL_KEYCLOAK_OPERATOR}    false
-    ${install_keycloak_operator} =    Convert To Boolean    ${install_keycloak_operator}
     IF    ${install_keycloak_operator}    Install Keycloak Operator Via Cli
   END
   Clone OLM Install Repo
@@ -1548,7 +1551,9 @@ Install Keycloak Operator Via Cli
     IF    ${is_installed}
         Log To Console    message=Red Hat build of Keycloak Operator is already installed
     ELSE
-        ${rc}    ${out} =    Run And Return Rc And Output    oc create namespace ${RHBK_OP_NS}
+        ${rc}    ${out} =    Run And Return Rc And Output
+        ...    oc create namespace ${RHBK_OP_NS} --dry-run=client -o yaml | oc apply -f -
+        Should Be Equal As Integers    ${rc}    ${0}    msg=Failed to create namespace ${RHBK_OP_NS}: ${out}
         Install ISV Operator From OperatorHub Via CLI    operator_name=${RHBK_OP_NAME}
              ...    namespace=${RHBK_OP_NS}
              ...    subscription_name=${RHBK_SUB_NAME}

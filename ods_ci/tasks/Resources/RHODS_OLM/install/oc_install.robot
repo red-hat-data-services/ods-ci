@@ -73,6 +73,10 @@ ${AGENT_SANDBOX_OP_NAME}=  agent-sandbox-operator
 ${AGENT_SANDBOX_SUB_NAME}=  agent-sandbox-operator
 ${AGENT_SANDBOX_CHANNEL_NAME}=  preview-0.9
 ${AGENT_SANDBOX_NS}=  agent-sandbox-system
+${RHBK_OP_NAME}=  rhbk-operator
+${RHBK_SUB_NAME}=  rhbk-operator
+${RHBK_CHANNEL_NAME}=  stable-v26.6
+${RHBK_OP_NS}=  keycloak-operator
 ${CERT_MANAGER_OP_NAME}=  openshift-cert-manager-operator
 ${CERT_MANAGER_SUB_NAME}=  openshift-cert-manager-operator
 ${CERT_MANAGER_CHANNEL_NAME}=  stable-v1
@@ -140,6 +144,9 @@ Install RHODS
     IF    ${enable_new_observability_stack}
             Install Observability Dependencies
     END
+    ${install_keycloak_operator} =    Get Variable Value    ${INSTALL_KEYCLOAK_OPERATOR}    false
+    ${install_keycloak_operator} =    Convert To Boolean    ${install_keycloak_operator}
+    IF    ${install_keycloak_operator}    Install Keycloak Operator Via Cli
   END
   Clone OLM Install Repo
   Configure Custom Namespaces
@@ -1532,6 +1539,31 @@ Install JobSet Operator Via Cli
              ...    retry=150
         Wait For Pods To Be Ready    label_selector=name=jobset-operator
              ...    namespace=${JOBSET_NS}
+    END
+
+Install Keycloak Operator Via Cli
+    [Documentation]    Install the Red Hat build of Keycloak Operator Via CLI into its own namespace,
+    ...                with an OperatorGroup that targets only that namespace
+    ${is_installed} =   Check If Operator Is Installed Via CLI   ${RHBK_OP_NAME}
+    IF    ${is_installed}
+        Log To Console    message=Red Hat build of Keycloak Operator is already installed
+    ELSE
+        ${rc}    ${out} =    Run And Return Rc And Output    oc create namespace ${RHBK_OP_NS}
+        Install ISV Operator From OperatorHub Via CLI    operator_name=${RHBK_OP_NAME}
+             ...    namespace=${RHBK_OP_NS}
+             ...    subscription_name=${RHBK_SUB_NAME}
+             ...    catalog_source_name=redhat-operators
+             ...    operator_group_name=${RHBK_OP_NAME}
+             ...    operator_group_ns=${RHBK_OP_NS}
+             ...    operator_group_target_ns=${RHBK_OP_NS}
+             ...    channel=${RHBK_CHANNEL_NAME}
+        Wait Until Operator Subscription Last Condition Is
+             ...    type=CatalogSourcesUnhealthy    status=False
+             ...    reason=AllCatalogSourcesHealthy    subscription_name=${RHBK_SUB_NAME}
+             ...    namespace=${RHBK_OP_NS}
+             ...    retry=150
+        Wait Until Csv Is Ready    display_name=${RHBK_OP_NAME}
+             ...    operators_namespace=${RHBK_OP_NS}    timeout=5m
     END
 
 Install Kueue Dependencies

@@ -688,9 +688,11 @@ Install RHOAI In Self Managed Cluster Using Helm
   END
   Log To Console    Enforcing Helm operator values: applicationsNamespace=${APPLICATIONS_NAMESPACE}, monitoringNamespace=${MONITORING_NAMESPACE}, operatorNamespace=${OPERATOR_NAMESPACE}, operatorSubscriptionName=${OPERATOR_NAME}, notebooksNamespace=${notebooks_ns}, modelRegistryNamespace=${model_registry_ns}
 
-  ${return_code} =    Run And Watch Command
-  ...    cd ${EXECDIR}/${OLM_DIR} && ./setup-helm.sh -o ${operator_type} ${monitoring_flag} ${repo_flag} ${branch_flag} ${values_file_flag} ${set_values_flags} ${required_helm_operator_flags}
-  ...    timeout=20 min
+  ${helm_command} =    Catenate
+  ...    cd ${EXECDIR}/${OLM_DIR} &&
+  ...    OLM_INSTALL_ARM64_UPSTREAM_AGENT_SANDBOX=true ./setup-helm.sh -o ${operator_type}
+  ...    ${monitoring_flag} ${repo_flag} ${branch_flag} ${values_file_flag} ${set_values_flags} ${required_helm_operator_flags}
+  ${return_code} =    Run And Watch Command    ${helm_command}    timeout=20 min
   Should Be Equal As Integers   ${return_code}   0   msg=Error detected while installing ${PRODUCT} with Helm
 
 Wait For Pods Numbers
@@ -1563,13 +1565,19 @@ Get Node Architecture
     RETURN    ${unique_archs}[0]
 
 Install Agent Sandbox Operator Via Cli
-    [Documentation]    Install Red Hat build of Agent Sandbox Operator via CLI.
-    ...                Skips non-amd64 nodes (arm64, s390x, ppc64le) because the published controller is amd64-only.
-    ...                Architecture comes from the node, not ARCH_TYPE.
-    ...                Skips, with a warning, when the operator is not published in OperatorHub yet.
+    [Documentation]    Install upstream Agent Sandbox on ARM64 workers, or the Red Hat operator on AMD64.
+    ...                Skip the Red Hat operator with a warning when it is absent from OperatorHub.
     ${node_arch} =    Get Node Architecture
-    IF    '${node_arch}' != 'amd64'
-        Log    Skipping agent-sandbox-operator on ${node_arch} (controller image is amd64-only)    console=yes
+    IF    $node_arch == 'arm64'
+        Clone OLM Install Repo
+        ${rc} =    Run And Watch Command
+        ...    bash "${EXECDIR}/${OLM_DIR}/install-upstream-agent-sandbox.sh"
+        ...    timeout=10 min
+        Should Be Equal As Integers    ${rc}    0    msg=Failed to install upstream Agent Sandbox
+        RETURN
+    END
+    IF    $node_arch != 'amd64'
+        Log    Skipping Agent Sandbox on unsupported worker architecture ${node_arch}    console=yes
         RETURN
     END
     ${is_installed} =    Check If Operator Is Installed Via CLI    ${AGENT_SANDBOX_OP_NAME}
@@ -1706,7 +1714,7 @@ Install RHOAI Dependencies With GitOps Repo
     ${m_flag} =    Set Variable If    not ${enable_new_observability_stack}    -M    ${EMPTY}
     ${r_flag} =    Set Variable If    "${gitops_repo}" != "${EMPTY}"    -r ${gitops_repo}    ${EMPTY}
     ${return_code} =    Run And Watch Command
-    ...    cd ${EXECDIR}/${OLM_DIR} && ./setup-dependencies.sh -b ${gitops_repo_branch} ${m_flag} ${r_flag}
+    ...    cd ${EXECDIR}/${OLM_DIR} && OLM_INSTALL_ARM64_UPSTREAM_AGENT_SANDBOX=true ./setup-dependencies.sh -b ${gitops_repo_branch} ${m_flag} ${r_flag}
     ...    timeout=20 min
     Should Be Equal As Integers   ${return_code}   0   msg=Error detected installing RHOAI dependencies using GitOps
 

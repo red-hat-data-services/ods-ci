@@ -935,7 +935,7 @@ Wait For MaaS Portal To Be Available
     Log To Console    Waiting ${timeout} seconds for the MaaS Portal To Be Available
     ${result} =    Run Process    oc wait dashboards.components.platform.opendatahub.io/default-dashboard --timeout\=${timeout}s --for condition\=MaaSPortalAvailable\=True    #robocop:disable
     ...    shell=true    stderr=STDOUT
-    IF    ${result.rc} != 0
+    IF    ${result.rc} != ${0}
         ${_}  ${dashboard} =    Run And Return Rc And Output    oc get dashboards.components.platform.opendatahub.io/default-dashboard -o yaml    #robocop:disable
         Log To Console    ${dashboard}
         FAIL    ${result.stdout}

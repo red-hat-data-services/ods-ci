@@ -1545,8 +1545,10 @@ Install JobSet Operator Via Cli
     END
 
 Install Keycloak Operator Via Cli
-    [Documentation]    Install the Red Hat build of Keycloak Operator Via CLI into its own namespace,
-    ...                with an OperatorGroup that targets only that namespace
+    [Documentation]    Install the Red Hat build of Keycloak Operator Via CLI into its own namespace, with an
+    ...                OperatorGroup that targets only that namespace. If rhbk-operator has a Subscription in any
+    ...                namespace, skips the install and its waits and checks nothing. The CLI uninstall leaves the
+    ...                operator, its namespace and CRDs; whoever sets INSTALL_KEYCLOAK_OPERATOR removes them by hand.
     ${is_installed} =   Check If Operator Is Installed Via CLI   ${RHBK_OP_NAME}
     IF    ${is_installed}
         Log To Console    message=Red Hat build of Keycloak Operator is already installed

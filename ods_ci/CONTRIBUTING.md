@@ -61,20 +61,3 @@ Separate parts of work should be either in a separate PRs, or in a separate comm
 - `Helm` runs `setup-helm.sh` from the OLM install repo; the odh-gitops Helm chart installs both the operator and its dependencies.
 
 To add a dependency, add a CLI keyword and call it from the appropriate dependency group in `oc_install.robot`. Add its Kustomize manifests and Helm chart configuration in odh-gitops for those install methods. A change to one path does not update the others.
-
-`INSTALL_KEYCLOAK_OPERATOR` (default: off) installs the Red Hat build of Keycloak
-Operator with `Install Keycloak Operator Via Cli`: package `rhbk-operator`,
-channel `stable-v26.6`, in the `keycloak-operator` namespace, with an
-OperatorGroup that targets only that namespace. It applies to `Cli` and
-`OperatorHub` only; with `Kustomize` or `Helm` the install logs that the
-variable is ignored. The ODH Dashboard MaaS Portal e2e tests use this operator;
-no ods-ci test does. The operator list that the CLI uninstall
-(`Uninstall RHODS In Self Managed Cluster Using CLI`) passes to the cleanup
-script does not include `rhbk-operator`, and ods-ci has no step that deletes
-the `keycloak-operator` namespace or the Keycloak CRDs, so the operator, its
-namespace and its CRDs stay on the cluster after an uninstall.
-Whoever turns the switch on owns removing them, by hand; the switch is meant for
-the ODH Dashboard MaaS Portal e2e setup, to keep one Keycloak in that namespace
-across RHOAI reinstalls. When a Subscription for `rhbk-operator`
-already exists in any namespace, the keyword installs nothing and does not check
-the state of that operator.

@@ -314,6 +314,8 @@ def generate_test_config_file(
     if config_data.get("UPGRADE_ODS_BUILD_URL"):
         data["UPGRADE_ODS_BUILD_URL"] = config_data["UPGRADE_ODS_BUILD_URL"]
     data["ENABLE_NEW_OBSERVABILITY_STACK"] = config_data["ENABLE_NEW_OBSERVABILITY_STACK"]
+    if config_data.get("INSTALL_KEYCLOAK_OPERATOR"):
+        data["INSTALL_KEYCLOAK_OPERATOR"] = config_data["INSTALL_KEYCLOAK_OPERATOR"]
     if config_data.get("NGC_API_KEY"):
         data["NGC_API_KEY"] = config_data["NGC_API_KEY"]
     if config_data.get("PIP_INDEX_URL"):

@@ -19,6 +19,7 @@ Installing RHODS Operator
 RHODS Operator Should Be installed
   Verify RHODS Installation
   Configure MAPT Certificate Workaround
+  Configure Authorino Ingress CA Trust
   ${version} =  Get RHODS Version    True
   Set Global Variable  ${RHODS_VERSION}  ${version}
   Log  RHODS has been installed  console=yes
@@ -40,6 +41,18 @@ Configure MAPT Certificate Workaround
   ELSE
       Log    Skipping IBM_MAPT certificate workaround for RHOAI ${version}; GatewayConfig requires RHOAI 3.0 or later
   END
+
+Configure Authorino Ingress CA Trust
+  [Documentation]    With INSTALL_KEYCLOAK_OPERATOR true, make Authorino trust a private cluster ingress CA,
+  ...                so it can read the OIDC metadata of a Keycloak served with the default router certificate
+  ${install_keycloak_operator} =    Get Variable Value    ${INSTALL_KEYCLOAK_OPERATOR}    false
+  ${install_keycloak_operator} =    Convert To Boolean    ${install_keycloak_operator}
+  IF    not ${install_keycloak_operator}    RETURN
+  ${return_code}    ${output} =    Run And Return Rc And Output
+  ...    bash ${EXECDIR}/tasks/Resources/RHODS_OLM/install/configure_authorino_ingress_ca.sh "${DSCI_NAME}"
+  Log    ${output}    console=yes
+  Should Be Equal As Integers    ${return_code}    0
+  ...    msg=Failed to make Authorino trust the cluster ingress CA
 
 Install Teardown
   [Documentation]   Remove cloned git repository

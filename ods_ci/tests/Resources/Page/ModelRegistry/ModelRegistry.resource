@@ -42,6 +42,7 @@ ${MR_REGISTERED_MODEL_AUTHOR}=       Tony
 ${DC_S3_TYPE}=                       Object storage
 ${DC_S3_NAME}=                       model-registry-connection
 ${AWS_BUCKET}=                       ${S3.BUCKET_2.NAME}
+${MODEL_REGISTRY_OPERATOR_NS}=      ${EMPTY}
 
 
 *** Keywords ***
@@ -441,10 +442,26 @@ Post Upgrade Scenario Teardown
     Disable Model Registry If Needed
     RHOSi Teardown
 
+Set Model Registry Operator Namespace
+    [Documentation]    Resolves the namespace where the model-registry-operator runs and caches
+    ...    it in \${MODEL_REGISTRY_OPERATOR_NS}. Falls back to \${APPLICATIONS_NAMESPACE}
+    ...    when the lookup fails.
+    IF    "${MODEL_REGISTRY_OPERATOR_NS}" != "${EMPTY}"
+        RETURN
+    END
+    ${status}    ${ns}=    Run Keyword And Ignore Error    Resolve Model Registry Operator Namespace
+    IF    "${status}" == "PASS"
+        Set Suite Variable    ${MODEL_REGISTRY_OPERATOR_NS}    ${ns}
+    ELSE
+        Log To Console    Falling back to APPLICATIONS_NAMESPACE for model-registry-operator
+        Set Suite Variable    ${MODEL_REGISTRY_OPERATOR_NS}    ${APPLICATIONS_NAMESPACE}
+    END
+
 Get Model Registry Operator Pod
     [Documentation]    Returns the name of the operator pod for model registry
+    Set Model Registry Operator Namespace
     ${rc}    ${name} =    Run And Return Rc And Output
-    ...    oc get pod -l component.opendatahub.io/name=model-registry-operator -n ${APPLICATIONS_NAMESPACE} -o yaml | yq '.items[0].metadata.name'
+    ...    oc get pod -l component.opendatahub.io/name=model-registry-operator -n ${MODEL_REGISTRY_OPERATOR_NS} -o yaml | yq '.items[0].metadata.name'
     Should Be Equal As Integers    ${rc}    0
     RETURN    ${name}
 
@@ -457,7 +474,7 @@ Get Model Registry Operator ${type} Image
     END
     ${pod_name}=    Get Model Registry Operator Pod
     ${rc}    ${img}=    Run And Return RC And Output
-    ...    oc get pod ${pod_name} -o yaml -n ${APPLICATIONS_NAMESPACE} | yq '.spec.containers[0].env[] | select(.name == "${type}_IMAGE").value'
+    ...    oc get pod ${pod_name} -o yaml -n ${MODEL_REGISTRY_OPERATOR_NS} | yq '.spec.containers[0].env[] | select(.name == "${type}_IMAGE").value'
     Should Be Equal As Integers    ${rc}    0
     RETURN    ${img}
 

@@ -1,12 +1,14 @@
 *** Settings ***
 Resource         ../../../Resources/ODS.robot
 Resource         ../../../Resources/Common.robot
+Resource         ../../../Resources/CLI/DSCPrerequisites.resource
 Resource         ../../../Resources/Page/ODH/JupyterHub/JupyterHubSpawner.robot
 Resource         ../../../Resources/Page/ODH/JupyterHub/JupyterLabLauncher.robot
 
 Library          DebugLibrary
 
-Suite Setup      Begin Web Test
+Suite Setup      Run Keywords    Require DSC Components Ready    workbenches    dashboard
+...              AND    Begin Web Test
 Suite Teardown   End Web Test
 Test Tags       JupyterHub
 

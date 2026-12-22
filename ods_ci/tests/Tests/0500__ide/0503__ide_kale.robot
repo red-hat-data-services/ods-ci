@@ -41,7 +41,7 @@ Verify Pipelines Integration With Kale When Using Jupyter CPU Image
     ...    pipeline_name=jupyter-cpu-candies-pipeline
     ...    workbench_timeout=600s
 
-Verify Pipelines Integration With Kale When Using Jupyter Images With Kale
+Verify Pipelines Integration With Kale When Using Jupyter Images
     [Documentation]    Verifies that workbenches using Jupyter images that ship Kale
     ...    (Jupyter | CPU and Jupyter | CUDA) can compile and run a Kale pipeline
     ...    Note: Code Server is excluded — it has no JupyterLab/Kale.
@@ -51,8 +51,8 @@ Verify Pipelines Integration With Kale When Using Jupyter Images With Kale
     [Template]    Verify Pipelines Integration With Kale Running Candies Pipeline Test
     [Tags]    Tier1
     [Timeout]    40m
-    Jupyter | CPU | Python 3.12     jupyter-cpu-candies-pipeline     600s
-    Jupyter | CUDA | Python 3.12    jupyter-cuda-candies-pipeline    600s
+    Jupyter | CPU | Python 3.12     jupyter-cpu-tier1-candies-pipeline     600s
+    Jupyter | CUDA | Python 3.12    jupyter-cuda-candies-pipeline          600s
 
 
 *** Keywords ***

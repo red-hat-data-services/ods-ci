@@ -348,12 +348,29 @@ Verify RHODS Installation
       Log  Verified Applications NS: ${APPLICATIONS_NAMESPACE}  console=yes
   END
 
-  # Monitoring stack only deployed for managed, as modelserving monitoring stack is no longer deployed
-  IF  "${cluster_type}" == "managed"
+  # Monitoring stack is deployed on managed clusters, and on self-managed clusters only when the
+  # new observability stack is enabled (ENABLE_NEW_OBSERVABILITY_STACK). Verify the Prometheus
+  # route of the stack actually exists - when the stack is silently not deployed, the Prometheus
+  # tests fail with the unresolved PROMETHEUS_URL placeholder instead (see RHAI-155293).
+  ${enable_new_observability_stack} =    Is New Observability Stack Enabled
+  ${prometheus_route_name}=    Set Variable If    ${enable_new_observability_stack}    data-science-thanos-querier-route    prometheus
+  IF  "${cluster_type}" == "managed" or ${enable_new_observability_stack}
+     Wait Until Keyword Succeeds    10 min    30 sec    Verify Monitoring Stack Route    ${prometheus_route_name}
      Log To Console    Waiting for pod status in ${MONITORING_NAMESPACE}
      Wait For Pods Status  namespace=${MONITORING_NAMESPACE}  timeout=600
      Log  Verified Monitoring NS: ${MONITORING_NAMESPACE}  console=yes
   END
+
+Verify Monitoring Stack Route
+    [Documentation]    Verifies the Prometheus route of the monitoring stack exists in the monitoring
+    ...                namespace. Fails with an actionable message when the monitoring stack is not
+    ...                deployed - e.g. when the Cluster Observability Operator 1.5.7+ admission policy
+    ...                'authorize-cr-writes.observability.openshift.io' denies the rhods-operator's
+    ...                MonitoringStack writes (see RHAI-155293).
+    [Arguments]    ${route_name}
+    ${rc}    ${out}=    Run And Return Rc And Output    oc get route ${route_name} -n ${MONITORING_NAMESPACE} -o jsonpath='{.spec.host}'    #robocop:disable
+    Should Be Equal As Integers    "${rc}"    "0"    msg=Monitoring stack is not deployed: route ${route_name} not found in namespace ${MONITORING_NAMESPACE}. Check the rhods-operator logs for MonitoringStack reconciliation errors (RHAI-155293): ${out}
+    Log    Monitoring stack route ${route_name} verified in ${MONITORING_NAMESPACE}    console=yes
 
 Verify Builds In Application Namespace
   Log  Verifying Builds  console=yes
@@ -915,9 +932,20 @@ Install Kueue Dependencies
 
 Install Cluster Observability Operator Via Cli
     [Documentation]    Install Cluster Observability Operator Via CLI
+    ...                Pinned to v1.5.6 (Manual install-plan approval) as a temporary workaround:
+    ...                COO v1.5.7 ships the 'authorize-cr-writes.observability.openshift.io'
+    ...                ValidatingAdmissionPolicy (CVE-2026-133354 mitigation,
+    ...                rhobs/observability-operator#1395) which denies the rhods-operator's
+    ...                MonitoringStack writes until the operator holds the virtual
+    ...                authorization.observability.openshift.io RBAC - see RHAI-155293.
+    ...                Set the CLUSTER_OBS_STARTING_CSV test variable to an empty value to unpin
+    ...                once the operator fix ships.
     ${is_installed} =   Check If Operator Is Installed Via CLI   ${CLUSTER_OBS_OP_NAME}
     IF    not ${is_installed}
           ${rc}    ${out} =    Run And Return Rc And Output    oc create namespace ${CLUSTER_OBS_NS}
+          ${coo_starting_csv}=    Get Variable Value    ${CLUSTER_OBS_STARTING_CSV}    cluster-observability-operator.v1.5.6
+          ${coo_install_plan_approval}=    Set Variable If    "${coo_starting_csv}" == "${EMPTY}"
+          ...    Automatic    Manual
           Install ISV Operator From OperatorHub Via CLI    operator_name=${CLUSTER_OBS_OP_NAME}
              ...    subscription_name=${CLUSTER_OBS_SUB_NAME}
              ...    namespace=${CLUSTER_OBS_NS}
@@ -925,6 +953,8 @@ Install Cluster Observability Operator Via Cli
              ...    operator_group_name=openshift-cluster-observability-operator
              ...    operator_group_ns=${CLUSTER_OBS_NS}
              ...    operator_group_target_ns=${NONE}
+             ...    starting_csv=${coo_starting_csv}
+             ...    install_plan_approval=${coo_install_plan_approval}
           Wait Until Operator Subscription Last Condition Is
              ...    type=CatalogSourcesUnhealthy    status=False
              ...    reason=AllCatalogSourcesHealthy    subcription_name=${CLUSTER_OBS_SUB_NAME}

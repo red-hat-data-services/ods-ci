@@ -16,10 +16,15 @@ ${installplan_name}                     ${EMPTY}
 *** Keywords ***
 Install ISV Operator From OperatorHub Via CLI    # robocop: disable
     [Documentation]    Installs the given operator via CLI
+    ...                Optionally pins the operator to ${starting_csv}. The pin is combined with
+    ...                ${install_plan_approval}=Manual so that OLM does not immediately upgrade the
+    ...                subscription to the head of the channel (startingCSV only pins the initial
+    ...                install, not later upgrades).
     [Arguments]    ${operator_name}    ${subscription_name}    ${namespace}=openshift-operators
     ...            ${channel}=stable    ${catalog_source_name}=certified-operators
     ...            ${cs_namespace}=openshift-marketplace    ${operator_group_name}=${NONE}
     ...            ${operator_group_ns}=${NONE}    ${operator_group_target_ns}=${NONE}
+    ...            ${starting_csv}=${EMPTY}    ${install_plan_approval}=Automatic
     [Timeout]    10 minutes
     Log To Console    message=Installing the '${operator_name}' Operator
     IF    "${operator_group_name}" != "${NONE}"
@@ -35,6 +40,12 @@ Install ISV Operator From OperatorHub Via CLI    # robocop: disable
     ${rc}    ${out}=    Run And Return Rc And Output    sed -i'' -e "s/<OPERATOR_NAME>/${operator_name}/g" ${operator_sub_filepath}    # robocop: disable
     ${rc}    ${out}=    Run And Return Rc And Output    sed -i'' -e "s/<CATALOG_SOURCE>/${catalog_source_name}/g" ${operator_sub_filepath}    # robocop: disable
     ${rc}    ${out}=    Run And Return Rc And Output    sed -i'' -e "s/<CS_NAMESPACE>/${cs_namespace}/g" ${operator_sub_filepath}    # robocop: disable
+    ${rc}    ${out}=    Run And Return Rc And Output    sed -i'' -e "s/<APPROVAL_MODE>/${install_plan_approval}/g" ${operator_sub_filepath}    # robocop: disable
+    IF    "${starting_csv}" != "${EMPTY}"
+        ${rc}    ${out}=    Run And Return Rc And Output    sed -i'' -e "s/<STARTING_CSV>/${starting_csv}/g" ${operator_sub_filepath}    # robocop: disable
+    ELSE
+        ${rc}    ${out}=    Run And Return Rc And Output    sed -i'' -e "/<STARTING_CSV>/d" ${operator_sub_filepath}    # robocop: disable
+    END
     Oc Apply    kind=Subscription    src=${operator_sub_filepath}
     # TODO: Remove this once the operator_name will be tempo-operator
     IF  "${operator_name}" == "tempo-product"
@@ -55,7 +66,11 @@ Install ISV Operator From OperatorHub Via CLI    # robocop: disable
     Wait For Installplan And Approve It    ${namespace}    ${operator_name}    ${subscription_name}
     Wait Until Keyword Succeeds    1 min    0 sec
     ...    Is Resource Present    Subscription    ${subscription_name}     ${namespace}    ${IS_PRESENT}
-    Wait For Installplan And Approve It    ${namespace}    ${operator_name}    ${subscription_name}
+    IF    "${starting_csv}" == "${EMPTY}"
+        # With a pinned CSV the subscription uses Manual install-plan approval and the initial
+        # install plan was already approved above; approving again would install the channel head.
+        Wait For Installplan And Approve It    ${namespace}    ${operator_name}    ${subscription_name}
+    END
 
 Create Operator Group
     [Documentation]    Creates the Operator Group object which might be needed by an operator.

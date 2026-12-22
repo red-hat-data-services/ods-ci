@@ -10,11 +10,26 @@ Library             OperatingSystem
 
 
 *** Keywords ***
+Prometheus URL Should Be Resolved
+    [Documentation]    Fails with an actionable error when the given Prometheus URL is still the
+    ...                unresolved 'PROMETHEUS_URL' placeholder from test-variables.yml, meaning no
+    ...                Prometheus route was found on the cluster and the monitoring stack is not
+    ...                deployed. Without this check every Prometheus query fails with a confusing
+    ...                'MissingSchema: Invalid URL' error. See RHAI-155293.
+    [Arguments]    ${pm_url}
+    IF    "${pm_url}" in ("", "PROMETHEUS_URL")
+        ${enable_new_observability_stack} =    Is New Observability Stack Enabled
+        ${prometheus_route_name} =    Set Variable If    ${enable_new_observability_stack}
+        ...    data-science-thanos-querier-route    prometheus
+        Fail    msg=Prometheus is not deployed: route ${prometheus_route_name} not found in namespace ${MONITORING_NAMESPACE}, RHODS_PROMETHEUS_URL was not resolved. Check the rhods-operator logs for MonitoringStack reconciliation errors - e.g. the Cluster Observability Operator 1.5.7+ ValidatingAdmissionPolicy 'authorize-cr-writes.observability.openshift.io' denies MonitoringStack writes until the operator holds the matching authorization.observability.openshift.io RBAC (see RHAI-155293).
+    END
+
 Run Query
     [Documentation]    Runs a prometheus query, obtaining the current value. More info at:
     ...                - https://promlabs.com/blog/2020/06/18/the-anatomy-of-a-promql-query
     ...                - https://prometheus.io/docs/prometheus/latest/querying/api/#range-queries
     [Arguments]    ${pm_url}    ${pm_token}    ${pm_query}  ${project}=RHODS
+    Prometheus URL Should Be Resolved    ${pm_url}
     ${pm_headers}=    Create Dictionary    Authorization=Bearer ${pm_token}
 
     IF  "${project}" == "SERH"
@@ -35,6 +50,7 @@ Run Range Query
     ...                - https://promlabs.com/blog/2020/06/18/the-anatomy-of-a-promql-query
     ...                - https://prometheus.io/docs/prometheus/latest/querying/api/#range-queries
     [Arguments]    ${pm_query}    ${pm_url}    ${pm_token}    ${interval}=12h     ${steps}=172
+    Prometheus URL Should Be Resolved    ${pm_url}
     ${time}=    Get Start Time And End Time  interval=${interval}
     ${pm_headers}=    Create Dictionary    Authorization=Bearer ${pm_token}
     ${resp}=    RequestsLibrary.GET    url=${pm_url}/api/v1/query_range?query=${pm_query}&start=${time[0]}&end=${time[1]}&step=${steps}    #robocop:disable
@@ -55,6 +71,7 @@ Get Start Time And End Time
 Get Rules
     [Documentation]    Gets Prometheus rules
     [Arguments]    ${pm_url}    ${pm_token}    ${rule_type}
+    Prometheus URL Should Be Resolved    ${pm_url}
     ${pm_headers}=    Create Dictionary    Authorization=Bearer ${pm_token}
     ${resp}=    RequestsLibrary.GET    url=${pm_url}/api/v1/rules?type=${rule_type}
     ...    headers=${pm_headers}    verify=${False}
@@ -374,6 +391,7 @@ Verify ODS Availability Range
 Run Query Range
     [Documentation]    Runs a Prometheus query using the API
     [Arguments]   &{pm_query}
+    Prometheus URL Should Be Resolved    ${RHODS_PROMETHEUS_URL}
     ${pm_headers}=    Create Dictionary    Authorization=Bearer ${RHODS_PROMETHEUS_TOKEN}
     ${resp}=    RequestsLibrary.GET    url=${RHODS_PROMETHEUS_URL}/api/v1/query_range   params=&{pm_query}
     ...    headers=${pm_headers}    verify=${False}

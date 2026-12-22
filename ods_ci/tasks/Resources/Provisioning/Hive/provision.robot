@@ -97,7 +97,11 @@ Create Provider Resources
 Select Provisioner Template
     [Arguments]    ${provider_type}
     IF    "${provider_type}" == "AWS"
-        Set Task Variable    ${template}    tasks/Resources/Provisioning/Hive/AWS/aws-cluster.yaml
+        IF    ${use_cluster_pool}
+            Set Task Variable    ${template}    tasks/Resources/Provisioning/Hive/AWS/aws-cluster.yaml
+        ELSE
+            Set Task Variable    ${template}    tasks/Resources/Provisioning/Hive/AWS/aws-clusterdeployment.yaml
+        END
     ELSE IF    "${provider_type}" == "GCP"
         Set Task Variable    ${template}    tasks/Resources/Provisioning/Hive/GCP/gcp-cluster.yaml
     ELSE IF    "${provider_type}" == "OSP"

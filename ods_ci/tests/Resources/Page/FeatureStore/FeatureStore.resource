@@ -6,15 +6,15 @@ Resource         ../../../../tasks/Resources/RHODS_OLM/install/oc_install.robot
 
 
 *** Variables ***
-${FEATURE-STORE-RELEASE-TAG}             release-3.6
+${FEATURE-STORE-RELEASE-TAG}             release-3.7-ea.1
 ${FEATURE-STORE_DIR}                     feature-store
 ${FEAST-MODULE-OPERATOR_DIR}             feast-modular-operator
 ${FEATURE-STORE_REPO_URL}                %{FEATURE-STORE_REPO_URL=https://github.com/opendatahub-io/feast.git}
-${NOTEBOOK_IMAGE}                        quay.io/rhoai/odh-workbench-jupyter-datascience-cpu-py312-rhel9@sha256:b8bf8aaaf63f71c3fa19b3827fd16bc8506b81a5ee5f279e6b4358092021c9e6
-${FEAST_VERSION}                         0.67.0
+${NOTEBOOK_IMAGE}                        quay.io/rhoai/odh-workbench-jupyter-datascience-cpu-py312-rhel9@sha256:cfa6b0295b8ba803720739810b3661183fbc1c2b96a19f3ca9a4a5791ac8e89c
+${FEAST_VERSION}                         0.69.0
 ${FEAST_NOTEBOOK_VERSION}                0.67.0+rhaiv.1
 ${FEAST-MODULE-OPERATOR_REPO_URL}        %{FEAST-MODULE-OPERATOR_REPO_URL=https://github.com/opendatahub-io/feast-module-operator.git}
-${FEAST_PLATFORM_VERSION}                3.6.0
+${FEAST_PLATFORM_VERSION}                3.7.0-ea.1
 ${DSC_NAME}                              default-dsc
 ${FEAST_MCP_CONTAINER_NAME}              mcpserver
 
@@ -87,9 +87,21 @@ Run Feast Operator E2E Test
     END
 
 Run Feast Operator Upgrade Test
-    [Documentation]   Run feast operator Upgrade test
+    [Documentation]   Run feast operator Upgrade test.
+    ...    On disconnected, pass MinIO endpoint and pod CA path
+    ...    (/etc/pki/tls/custom-certs/odh-ca-bundle.crt); leave empty on connected AWS.
     [Arguments]   ${TEST_NAME}
     Log To Console    "Running feature-store operator Upgrade test: ${TEST_NAME}"
+    ${s3_ca_pem}=    Evaluate    $S3.get("AWS_CA_BUNDLE", "")
+    ${s3_endpoint}=    Evaluate    $S3.get("AWS_DEFAULT_ENDPOINT", "")
+    ${feast_s3_endpoint}=    Set Variable    ${EMPTY}
+    ${feast_aws_ca_bundle}=    Set Variable    ${EMPTY}
+    # Disconnected signal: MinIO PEM present and/or endpoint is not public AWS S3.
+    IF    $s3_ca_pem or ($s3_endpoint and "amazonaws.com" not in $s3_endpoint.lower())
+        ${feast_s3_endpoint}=    Set Variable    ${s3_endpoint}
+        # Path inside Feast pods (operator mounts odh-trusted-ca-bundle); not PEM text.
+        ${feast_aws_ca_bundle}=    Set Variable    /etc/pki/tls/custom-certs/odh-ca-bundle.crt
+    END
     ${command}=    Set Variable    cd ${FEATURE-STORE_DIR}/infra/feast-operator && git fetch origin && git checkout ${FEATURE-STORE-RELEASE-TAG} && git branch && go test -timeout 10m ./test/e2e_rhoai/ -v -ginkgo.focus=${TEST_NAME}
     ${result}=    Run Process    ${command}
     ...    shell=true
@@ -99,6 +111,9 @@ Run Feast Operator Upgrade Test
     ...    env:AWS_SECRET_ACCESS_KEY=${S3.AWS_SECRET_ACCESS_KEY}
     ...    env:AWS_DEFAULT_REGION=${S3.BUCKET_1.REGION}
     ...    env:AWS_S3_BUCKET=${S3.BUCKET_1.NAME}
+    ...    env:FEAST_S3_ENDPOINT_URL=${feast_s3_endpoint}
+    ...    env:AWS_DEFAULT_ENDPOINT=${feast_s3_endpoint}
+    ...    env:AWS_CA_BUNDLE=${feast_aws_ca_bundle}
     ...    stderr=STDOUT
     Log To Console    ${result.stdout}
     IF    ${result.rc} != 0

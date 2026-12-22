@@ -6,6 +6,8 @@ metadata:
       app.kubernetes.io/name: datasciencecluster
 spec:
   components:
+    # maasPortal is added only when COMPONENTS.maasportal is Managed or Removed.
+    # Omitting it keeps the operator default.
     dashboard:
       standard:
         managementState: <dashboard_value>

@@ -70,6 +70,8 @@ GITHUB_USER:
 # Components to set as enabled in the operator v2.0 DSC CR
 COMPONENTS:
   dashboard: Managed
+  # Optional. Omit to leave dashboard.maasPortal unset (operator default: Removed).
+  # maasportal: Managed
   aipipelines: Managed
   ray: Managed
   workbenches: Managed

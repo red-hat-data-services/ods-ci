@@ -4,6 +4,7 @@ Documentation    TC to verify Pip changes are not permanent
 
 Resource         ../../../Resources/Page/ODH/JupyterHub/ODHJupyterhub.resource
 Resource         ../../../Resources/Common.robot
+Resource         ../../../Resources/CLI/DSCPrerequisites.resource
 Suite Setup      Test Setup
 Suite Teardown   End Web Test
 Test Tags       JupyterHub
@@ -28,7 +29,8 @@ Verify pip Changes not permanent
 
 *** Keywords ***
 Test Setup
-    [Documentation]  Added customized Setup
+    [Documentation]  Check notebook prerequisites before opening the browser and spawning the workbench.
+    Require DSC Components Ready    workbenches    dashboard
     Begin Web Test
     Wait For RHODS Dashboard To Load
     Launch JupyterHub Spawner From Dashboard

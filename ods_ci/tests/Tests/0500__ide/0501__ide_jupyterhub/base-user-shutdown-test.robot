@@ -2,6 +2,7 @@
 Documentation    Test Case that verifies a base user has the permission to stop their own servers
 Resource         ../../../Resources/ODS.robot
 Resource         ../../../Resources/Common.robot
+Resource         ../../../Resources/CLI/DSCPrerequisites.resource
 Resource         ../../../Resources/Page/ODH/JupyterHub/JupyterHubSpawner.robot
 Resource         ../../../Resources/Page/ODH/JupyterHub/JupyterLabLauncher.robot
 Suite Setup      Setup
@@ -25,6 +26,7 @@ Setup
     [Documentation]    Suite setup keyword
     Set Library Search Order    SeleniumLibrary
     RHOSi Setup
+    Require DSC Components Ready    workbenches    dashboard
 
 Launch KFNBC Spawner As Base User
     [Documentation]    Launches a browser and logs into KFNBC as a base user

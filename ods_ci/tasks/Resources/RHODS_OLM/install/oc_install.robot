@@ -602,7 +602,7 @@ Create Custom CatalogSource If Not Present
   Remove File    ${output_path}
   Should Be Equal As Integers    ${rc}    0    msg=Failed to create CatalogSource '${catalog_source_name}': ${output}
 
-  Wait for Catalog To Be Ready    namespace=${namespace}    catalog_name=${catalog_source_name}
+  Wait For Catalog To Be Ready    namespace=${namespace}    catalog_name=${catalog_source_name}
 
 Install RHOAI In Self Managed Cluster Using Helm
   [Documentation]   Install ODH/RHOAI using Helm on a self-managed cluster, including its dependencies
@@ -1312,7 +1312,7 @@ Is Nested Component Enabled
           RETURN    true
     END
 
-Wait for Catalog To Be Ready
+Wait For Catalog To Be Ready
     [Documentation]    Verify catalog is Ready OR NOT
     [Arguments]    ${namespace}=openshift-marketplace   ${catalog_name}=odh-catalog-dev   ${timeout}=30
     Log    Waiting for the '${catalog_name}' CatalogSource in '${namespace}' namespace to be in 'Ready' status state
@@ -1337,6 +1337,15 @@ Install Cert Manager Operator Via Cli
         Log To Console    message=Cert Manager Operator is already installed
     ELSE
         ${rc}    ${out} =    Run And Return Rc And Output    oc create namespace ${CERT_MANAGER_NS}
+        # Pre-check CatalogSource health — flakes on ROSA HCP stage (build #18632: Search Install Plan timeout)
+        # Advisory only: a slow catalog must not shorten the recovery window that the
+        # subscription/pod waits below already provide.
+        ${catalog_ready} =    Run Keyword And Return Status    Wait For Catalog To Be Ready
+             ...    namespace=openshift-marketplace    catalog_name=redhat-operators
+        IF    not ${catalog_ready}
+             Log    redhat-operators CatalogSource is not Ready yet; continuing with the install
+             ...    level=WARN    console=yes
+        END
         Install ISV Operator From OperatorHub Via CLI    operator_name=${CERT_MANAGER_OP_NAME}
              ...    namespace=${CERT_MANAGER_NS}
              ...    subscription_name=${CERT_MANAGER_SUB_NAME}
@@ -1349,7 +1358,7 @@ Install Cert Manager Operator Via Cli
              ...    type=CatalogSourcesUnhealthy    status=False
              ...    reason=AllCatalogSourcesHealthy    subscription_name=${CERT_MANAGER_SUB_NAME}
              ...    namespace=${CERT_MANAGER_NS}
-             ...    retry=150
+             ...    retry=180
         Wait For Pods To Be Ready    label_selector=name=cert-manager-operator
              ...    namespace=${CERT_MANAGER_NS}
     END

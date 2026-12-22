@@ -67,6 +67,10 @@ items:
   metadata:
     name: {{ hive_cluster_name|default("rhodsaws") }}
     namespace: {{ hive_claim_ns }}
+    annotations:
+      # Keep the install pod available briefly so the diagnostics collector can
+      # preserve installer logs before Hive cleans up a failed provision.
+      hive.openshift.io/pause-on-install-failure: "10m"
   spec:
     baseDomain: {{ base_domain }}
     clusterName: {{ hive_cluster_name|default("rhodsaws") }}

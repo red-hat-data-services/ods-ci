@@ -1,5 +1,6 @@
 *** Settings ***
 Resource    ../../../../tests/Resources/Common.robot
+Library    DateTime
 Library    Process
 
 *** Keywords ***
@@ -151,6 +152,43 @@ Create Floating IPs
     ...    ${artifacts_dir}/${cluster_name}.${infrastructure_configurations}[base_domain].fips
     Export Variables From File    ${fips_file_to_export}
 
+Start Hive Install Diagnostics Collector
+    [Documentation]    Starts best-effort collection of installer diagnostics while the
+    ...                Hive provision pod is available. Any failure is logged as a warning.
+    [Arguments]    ${label_selector}    ${namespace}    ${hive_timeout}
+    ${collector_log} =    Set Variable    ${artifacts_dir}/${cluster_name}_diagnostics_collector.log
+    TRY
+        ${hive_timeout_seconds} =    Convert Time    ${hive_timeout}
+        ${hive_timeout_seconds} =    Convert To Integer    ${hive_timeout_seconds}
+        # Cover the 5m pod wait and the 10m Hive failure pause, plus 5m margin.
+        ${collector_timeout} =    Evaluate    ${hive_timeout_seconds} + 20 * 60
+        ${collector} =    Start Process
+        ...    ${CURDIR}/collect_hive_install_diagnostics.sh
+        ...    ${namespace}
+        ...    ${label_selector}
+        ...    ${artifacts_dir}
+        ...    ${cluster_name}
+        ...    ${collector_timeout}
+        ...    stdout=${collector_log}
+        ...    stderr=STDOUT
+        Log    Hive diagnostics collector started; output: ${collector_log}    console=True
+        RETURN    ${collector}
+    EXCEPT    ${error}
+        Log    Could not start Hive diagnostics collector: ${error}    level=WARN
+        RETURN    ${None}
+    END
+
+Stop Hive Install Diagnostics Collector
+    [Documentation]    Stops the collector without affecting the provisioning result.
+    [Arguments]    ${collector}
+    IF    $collector is ${None}    RETURN
+    ${running} =    Is Process Running    ${collector}
+    IF    ${running}
+        Terminate Process    ${collector}
+    END
+    ${result} =    Wait For Process    ${collector}    timeout=5s    on_timeout=kill
+    Log    Hive diagnostics collector finished with rc=${result.rc}    console=True
+
 Watch Hive Install Log
     [Arguments]    ${pool_name}    ${namespace}    ${hive_timeout}=80m
     ${label_selector} =    Set Variable    hive.openshift.io/cluster-deployment-name=${cluster_name}
@@ -159,14 +197,19 @@ Watch Hive Install Log
     END
     ${label_selector} =    Catenate    SEPARATOR=    ${label_selector}    ,hive.openshift.io/job-type=provision
     ${logs_cmd} =     Set Variable    oc logs -f -l ${label_selector} -n ${namespace}
-    Wait For Pods To Be Ready    label_selector=${label_selector}    namespace=${namespace}    timeout=5m
+    ${collector} =    Start Hive Install Diagnostics Collector    ${label_selector}    ${namespace}    ${hive_timeout}
     TRY
-        ${return_code} =    Run And Watch Command    ${logs_cmd}    timeout=${hive_timeout}
-        ...    output_should_contain=install completed successfully
-    EXCEPT
-        Log To Console    ERROR: Check Hive Logs if present or you may have hit timeout ${hive_timeout}.
+        Wait For Pods To Be Ready    label_selector=${label_selector}    namespace=${namespace}    timeout=5m
+        TRY
+            ${return_code} =    Run And Watch Command    ${logs_cmd}    timeout=${hive_timeout}
+            ...    output_should_contain=install completed successfully
+        EXCEPT
+            Log To Console    ERROR: Check Hive Logs if present or you may have hit timeout ${hive_timeout}.
+        END
+        Should Be Equal As Integers    ${return_code}    ${0}
+    FINALLY
+        Run Keyword And Ignore Error    Stop Hive Install Diagnostics Collector    ${collector}
     END
-    Should Be Equal As Integers    ${return_code}    ${0}
     ${hive_pods_status} =    Run And Return Rc
     ...    oc get pod -n ${namespace} --no-headers | awk '{print $3}' | grep -v 'Completed'
     IF    ${hive_pods_status} != 0

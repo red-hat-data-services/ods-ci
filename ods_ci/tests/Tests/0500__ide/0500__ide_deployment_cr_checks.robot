@@ -2,6 +2,7 @@
 Documentation    Test Suite that checks the deployment, pods and containers of the notebook controllers for workbench
 ...              component.
 Resource         ../../Resources/OCP.resource
+Resource         ../../Resources/CLI/DSCPrerequisites.resource
 Resource         ../../../tasks/Resources/RHODS_OLM/install/oc_install.robot
 Test Tags        IDE    Smoke
 Suite Setup      Suite Setup
@@ -83,7 +84,4 @@ Verify Kf Notebook Controller Containers
 Suite Setup
     [Documentation]    Suite setup
     RHOSi Setup
-    ${workbenches} =    Is Component Enabled    workbenches    ${DSC_NAME}
-    IF    "${workbenches}" != "true"
-        Fail    The workbench component isn't enabled!
-    END
+    Require DSC Components Managed    workbenches    dsc_name=${DSC_NAME}

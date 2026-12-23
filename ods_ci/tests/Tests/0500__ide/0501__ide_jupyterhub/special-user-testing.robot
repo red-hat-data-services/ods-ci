@@ -2,6 +2,7 @@
 Test Tags        JupyterHub
 Resource         ../../../Resources/ODS.robot
 Resource         ../../../Resources/Common.robot
+Resource         ../../../Resources/CLI/DSCPrerequisites.resource
 Resource         ../../../Resources/Page/ODH/JupyterHub/JupyterHubSpawner.robot
 Resource         ../../../Resources/RHOSi.resource
 Library          DebugLibrary
@@ -33,6 +34,7 @@ Test Special Usernames
 Special User Testing Suite Setup
     Set Library Search Order  SeleniumLibrary
     RHOSi Setup
+    Require DSC Components Ready    workbenches    dashboard
 
 Login Verify Logout
     [Arguments]  ${username}  ${password}  ${auth}

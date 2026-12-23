@@ -1,7 +1,9 @@
 *** Settings ***
 Documentation    Keywords to interact with Elyra in JupyterLab
 Resource         ../../LoginPage.robot
+Resource         JupyterLabLauncher.robot
 Library          SeleniumLibrary
+Library          OperatingSystem
 
 
 *** Variables ***
@@ -25,6 +27,51 @@ Maybe Migrate Pipeline
         Click Element    //button[.="OK"]
         Save Pipeline Changes
     END
+
+
+Patch Elyra Sample Pipeline Pip Index For Disconnected Cluster
+    [Documentation]    Points the sample pipeline's default pip env vars at the private mirror
+    ...    of a disconnected cluster ( ${PIP_INDEX_URL} / ${PIP_TRUSTED_HOST} from test variables ).
+    ...
+    ...    The sample ships pipeline_defaults env_vars with PIP_INDEX_URL=pypi.org and
+    ...    PIP_EXTRA_INDEX_URL=console.redhat.com. On an air-gapped cluster pip cannot reach either
+    ...    index: the notebooks' pip3 install cells fail silently after burning the whole retry
+    ...    budget (~8 minutes per cell) and the steps die importing packages the runtime image does
+    ...    not ship (statsmodels, seaborn). Elyra compiles the pipeline_defaults env_vars into every
+    ...    notebook step container, so replacing them with the mirror values makes the plain
+    ...    pip3 install cells work unchanged.
+    ...
+    ...    No-op when ${PIP_INDEX_URL} is not set (connected clusters are unaffected).
+    [Arguments]    ${project_title}    ${pipeline_rel_path}
+    ${pip_index_url} =    Get Variable Value    $PIP_INDEX_URL    ${EMPTY}
+    ${pip_trusted_host} =    Get Variable Value    $PIP_TRUSTED_HOST    ${EMPTY}
+    IF    '${pip_index_url}' == '${EMPTY}'    RETURN
+    ${rc}    ${notebook} =    Run And Return Rc And Output
+    ...    oc get notebook -n ${project_title} -o jsonpath='{.items[0].metadata.name}'
+    Should Be Equal As Integers    ${rc}    0    msg=Could not find the workbench notebook: ${notebook}
+    ${notebook_pod} =    Set Variable    ${notebook}-0
+    ${patch_script} =    Set Variable    tests/Resources/Files/patch_elyra_pipeline_pip_index.py
+    ${rc}    ${output} =    Run And Return Rc And Output
+    ...    oc cp ${patch_script} ${project_title}/${notebook_pod}:/tmp/patch_elyra_pipeline_pip_index.py
+    Should Be Equal As Integers    ${rc}    0
+    ...    msg=Could not copy ${patch_script} into ${notebook_pod}: ${output}
+    # One argument: OperatingSystem.Run And Return Rc And Output rejects a command split
+    # across two continuation lines (dryrun: expected 1 argument, got 2).
+    ${patch_command} =    Catenate
+    ...    oc exec ${notebook_pod} -n ${project_title} -- python3 /tmp/patch_elyra_pipeline_pip_index.py
+    ...    /opt/app-root/src/${pipeline_rel_path} ${pip_index_url} ${pip_trusted_host}
+    ${rc}    ${output} =    Run And Return Rc And Output    ${patch_command}
+    Should Be Equal As Integers    ${rc}    0    msg=Could not patch the sample pipeline: ${output}
+    Should Contain    ${output}    PIP_INDEX_URL=${pip_index_url}
+    Log    ${output}    console=yes
+    # JupyterLab opened the pre-patch pipeline in the editor when the repo was cloned:
+    # reload it so the pipeline is compiled from the patched file when it is run.
+    Reload Page
+    Wait Until JupyterLab Is Loaded    timeout=90
+    Maybe Close Popup
+    Open With JupyterLab Menu    File    Open from Path…
+    Input Text    xpath=//input[@placeholder="/path/relative/to/jlab/root"]    ${pipeline_rel_path}
+    Click Element    xpath://div[.="Open"]
 
 # This functionality is currently bugged, disabling the keyword for the time being
 # Set Runtime Image In Pipeline Properties

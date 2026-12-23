@@ -36,27 +36,27 @@ ${PROJECT_TO_DELETE} =    ${NONE}
 
 
 *** Test Cases ***
-Verify Pipelines Integration With Elyra When Using Standard Data Science Image
-    [Documentation]    Verifies that a workbench using the Jupyter | Data Science | CPU | Python 3.12 Image can be used to
+Verify Pipelines Integration With Elyra When Using Jupyter CPU Image
+    [Documentation]    Verifies that a workbench using the Jupyter | CPU | Python 3.12 Image can be used to
     ...    create and run a Pipeline
     [Tags]    Smoke    ODS-2197
     [Timeout]    10m
     Verify Pipelines Integration With Elyra Running Hello World Pipeline Test
-    ...    img=Jupyter | Data Science | CPU | Python 3.12
-    ...    runtime_image=Runtime | Datascience | CPU | Python 3.12 | Latest (Deprecated)
-    ...    pipeline_name=standard-data-science-pipeline
+    ...    img=Jupyter | CPU | Python 3.12
+    ...    runtime_image=Runtime | CPU | Python 3.12 | Latest
+    ...    pipeline_name=jupyter-cpu-pipeline
 
-Verify Pipelines Integration With Elyra When Using Standard Data Science Based Images
-    [Documentation]    Verifies that a workbench using an image based on the Jupyter | Data Science | CPU | Python 3.12 Image
-    ...    can be used to create and run a Pipeline
+Verify Pipelines Integration With Elyra When Using Jupyter Images
+    [Documentation]    Verifies that workbenches using Jupyter images that ship Elyra
+    ...    (Jupyter | CPU and Jupyter | CUDA) can create and run a Pipeline
+    ...    Note: Code Server is excluded — it has no JupyterLab/Elyra.
     ...    Note: this a templated test case
     ...    (more info at https://robotframework.org/robotframework/latest/RobotFrameworkUserGuide.html#test-templates)
     [Template]    Verify Pipelines Integration With Elyra Running Hello World Pipeline Test
     [Tags]        Tier1    ODS-2271
     [Timeout]     40m
-    Jupyter | PyTorch | CUDA | Python 3.12       Runtime | Datascience | CPU | Python 3.12 | Latest (Deprecated)    pytorch-pipeline      600s
-    Jupyter | TensorFlow | CUDA | Python 3.12    Runtime | Datascience | CPU | Python 3.12 | Latest (Deprecated)    tensorflow-pipeline   600s
-    Jupyter | TrustyAI | CPU | Python 3.12       Runtime | Datascience | CPU | Python 3.12 | Latest (Deprecated)    trustyai-pipeline     600s
+    Jupyter | CPU | Python 3.12     Runtime | CPU | Python 3.12 | Latest     jupyter-cpu-tier1-pipeline     600s
+    Jupyter | CUDA | Python 3.12    Runtime | CUDA | Python 3.12 | Latest    jupyter-cuda-pipeline          600s
 
 
 *** Keywords ***
@@ -93,13 +93,16 @@ Verify Pipelines Integration With Elyra Running Hello World Pipeline Test     # 
     [Documentation]    Creates and starts a workbench using ${img} and verifies that the Hello World sample pipeline
     ...    runs successfully
     [Arguments]    ${img}    ${runtime_image}    ${pipeline_name}    ${workbench_timeout}=300s
-    Create Workbench    workbench_title=elyra_${img}    workbench_description=Elyra test
+    # pipeline_name keeps Smoke/Tier1 workbench + PVC identities unique when they share an image
+    ${workbench_title}=    Set Variable    elyra_${pipeline_name}
+    ${pv_name}=    Set Variable    ${PV_NAME}_${pipeline_name}
+    Create Workbench    workbench_title=${workbench_title}    workbench_description=Elyra test
     ...                 prj_title=${PRJ_TITLE}    image_name=${img}    hardware_profile=default-profile
     ...                 storage=Persistent  pv_existent=${FALSE}
-    ...                 pv_name=${PV_NAME}_${img}  pv_description=${PV_DESCRIPTION}  pv_size=${PV_SIZE}
+    ...                 pv_name=${pv_name}  pv_description=${PV_DESCRIPTION}  pv_size=${PV_SIZE}
     ...                 envs=${ENVS_LIST}
-    Start Workbench     workbench_title=elyra_${img}    timeout=${workbench_timeout}
-    Launch And Access Workbench    workbench_title=elyra_${img}
+    Start Workbench     workbench_title=${workbench_title}    timeout=${workbench_timeout}
+    Launch And Access Workbench    workbench_title=${workbench_title}
     ${repo_url}=    Get Variable Value    ${GIT_HTTPS_URL}    ${EMPTY}
     IF    '${repo_url}' == '${EMPTY}'
         ${repo_url}=    Set Variable    https://github.com/redhat-rhods-qe/ods-ci-notebooks-main
@@ -108,7 +111,7 @@ Verify Pipelines Integration With Elyra Running Hello World Pipeline Test     # 
     END
     Clone Git Repository And Open    ${repo_url}
     ...    ods-ci-notebooks-main/notebooks/500__jupyterhub/pipelines/v2/elyra/disconnected/run-pipelines-on-data-science-pipelines/hello-generic-world.pipeline  # robocop: disable
-    ...    workbench_title=elyra_${img}    project_title=${PRJ_TITLE}
+    ...    workbench_title=${workbench_title}    project_title=${PRJ_TITLE}
     Verify Hello World Pipeline Elements
     Set Runtime Image In All Nodes    runtime_image=${runtime_image}
     Run Pipeline    pipeline_name=${pipeline_name}
@@ -126,15 +129,15 @@ Verify Pipelines Integration With Elyra Running Hello World Pipeline Test     # 
     Log    ${pipeline_run_name}
     Verify Pipeline Run Is Completed    ${pipeline_run_name}    timeout=5m
     ...    project_title=${PRJ_TITLE}    pipeline_name=${pipeline_name}
-    [Teardown]    Verify Pipelines Integration With Elyra Teardown    ${img}
+    [Teardown]    Verify Pipelines Integration With Elyra Teardown    ${workbench_title}
 
 Verify Pipelines Integration With Elyra Teardown
     [Documentation]    Closes all browsers and stops the running workbench
-    [Arguments]    ${img}
+    [Arguments]    ${workbench_title}
     Close All Browsers
     Launch Data Science Project Main Page
     Open Data Science Project Details Page       project_title=${PRJ_TITLE}    tab_id=workbenches
-    Stop Workbench    workbench_title=elyra_${img}
+    Stop Workbench    workbench_title=${workbench_title}
 
 Verify Hello World Pipeline Elements
     [Documentation]    Verifies that the example pipeline is displayed correctly by Elyra

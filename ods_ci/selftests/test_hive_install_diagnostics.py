@@ -135,6 +135,9 @@ def test_collects_valid_bundle_and_auxiliary_logs(fake_oc: Path, tmp_path: Path)
     assert (output_dir / "sts-e2e-test_hive_installer_console.log").read_text() == "installer console output\n"
     assert (output_dir / "sts-e2e-test_openshift_install.log").read_text() == "openshift-install log\n"
     assert "Preserved Hive install log bundle" in result.stdout
+    exec_calls = [line for line in (fake_oc / "calls.log").read_text().splitlines() if line.startswith("exec ")]
+    assert exec_calls
+    assert all("--container installer" in call for call in exec_calls)
     with tarfile.open(bundle, "r:gz") as archive:
         assert archive.extractfile("bootstrap/bootkube-journal.log").read() == b"bootstrap bootkube journal\n"
     assert not list(output_dir.glob("*.partial"))

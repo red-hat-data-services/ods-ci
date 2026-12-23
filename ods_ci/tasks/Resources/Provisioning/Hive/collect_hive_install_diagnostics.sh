@@ -63,7 +63,7 @@ find_bundle() {
     oc exec \
         --request-timeout=30s \
         --namespace "${namespace}" \
-        --container hive \
+        --container installer \
         "${selected_pod}" \
         -- sh -c 'latest=""; for candidate in /output/log-bundle-*.tar.gz; do
             if [ -f "$candidate" ]; then latest="$candidate"; fi
@@ -80,7 +80,7 @@ copy_remote_file() {
     if ! oc exec \
         --request-timeout=30s \
         --namespace "${namespace}" \
-        --container hive \
+        --container installer \
         "${selected_pod}" \
         -- sh -c 'cat -- "$1"' _ "${remote_path}" \
         >"${temporary}" 2>>"${error_log}"
@@ -110,7 +110,7 @@ copy_bundle() {
     if ! oc exec \
         --request-timeout=2m \
         --namespace "${namespace}" \
-        --container hive \
+        --container installer \
         "${selected_pod}" \
         -- sh -c 'cat -- "$1"' _ "${remote_bundle}" \
         >"${temporary}" 2>>"${error_log}"

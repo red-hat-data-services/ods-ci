@@ -1,5 +1,6 @@
 *** Settings ***
 Resource    ../../../../tests/Resources/Common.robot
+Library    DateTime
 Library    Process
 
 *** Keywords ***
@@ -97,7 +98,11 @@ Create Provider Resources
 Select Provisioner Template
     [Arguments]    ${provider_type}
     IF    "${provider_type}" == "AWS"
-        Set Task Variable    ${template}    tasks/Resources/Provisioning/Hive/AWS/aws-cluster.yaml
+        IF    ${use_cluster_pool}
+            Set Task Variable    ${template}    tasks/Resources/Provisioning/Hive/AWS/aws-cluster.yaml
+        ELSE
+            Set Task Variable    ${template}    tasks/Resources/Provisioning/Hive/AWS/aws-clusterdeployment.yaml
+        END
     ELSE IF    "${provider_type}" == "GCP"
         Set Task Variable    ${template}    tasks/Resources/Provisioning/Hive/GCP/gcp-cluster.yaml
     ELSE IF    "${provider_type}" == "OSP"
@@ -147,6 +152,43 @@ Create Floating IPs
     ...    ${artifacts_dir}/${cluster_name}.${infrastructure_configurations}[base_domain].fips
     Export Variables From File    ${fips_file_to_export}
 
+Start Hive Install Diagnostics Collector
+    [Documentation]    Starts best-effort collection of installer diagnostics while the
+    ...                Hive provision pod is available. Any failure is logged as a warning.
+    [Arguments]    ${label_selector}    ${namespace}    ${hive_timeout}
+    ${collector_log} =    Set Variable    ${artifacts_dir}/${cluster_name}_diagnostics_collector.log
+    TRY
+        ${hive_timeout_seconds} =    Convert Time    ${hive_timeout}
+        ${hive_timeout_seconds} =    Convert To Integer    ${hive_timeout_seconds}
+        # Cover the 5m pod wait and the 10m Hive failure pause, plus 5m margin.
+        ${collector_timeout} =    Evaluate    ${hive_timeout_seconds} + 20 * 60
+        ${collector} =    Start Process
+        ...    ${CURDIR}/collect_hive_install_diagnostics.sh
+        ...    ${namespace}
+        ...    ${label_selector}
+        ...    ${artifacts_dir}
+        ...    ${cluster_name}
+        ...    ${collector_timeout}
+        ...    stdout=${collector_log}
+        ...    stderr=STDOUT
+        Log    Hive diagnostics collector started; output: ${collector_log}    console=True
+        RETURN    ${collector}
+    EXCEPT    ${error}
+        Log    Could not start Hive diagnostics collector: ${error}    level=WARN
+        RETURN    ${None}
+    END
+
+Stop Hive Install Diagnostics Collector
+    [Documentation]    Stops the collector without affecting the provisioning result.
+    [Arguments]    ${collector}
+    IF    $collector is ${None}    RETURN
+    ${running} =    Is Process Running    ${collector}
+    IF    ${running}
+        Terminate Process    ${collector}
+    END
+    ${result} =    Wait For Process    ${collector}    timeout=5s    on_timeout=kill
+    Log    Hive diagnostics collector finished with rc=${result.rc}    console=True
+
 Watch Hive Install Log
     [Arguments]    ${pool_name}    ${namespace}    ${hive_timeout}=80m
     ${label_selector} =    Set Variable    hive.openshift.io/cluster-deployment-name=${cluster_name}
@@ -155,14 +197,21 @@ Watch Hive Install Log
     END
     ${label_selector} =    Catenate    SEPARATOR=    ${label_selector}    ,hive.openshift.io/job-type=provision
     ${logs_cmd} =     Set Variable    oc logs -f -l ${label_selector} -n ${namespace}
-    Wait For Pods To Be Ready    label_selector=${label_selector}    namespace=${namespace}    timeout=5m
+    ${collector} =    Start Hive Install Diagnostics Collector    ${label_selector}    ${namespace}    ${hive_timeout}
     TRY
-        ${return_code} =    Run And Watch Command    ${logs_cmd}    timeout=${hive_timeout}
-        ...    output_should_contain=install completed successfully
-    EXCEPT
-        Log To Console    ERROR: Check Hive Logs if present or you may have hit timeout ${hive_timeout}.
+        Wait For Pods To Be Ready    label_selector=${label_selector}    namespace=${namespace}    timeout=5m
+        ${return_code} =    Set Variable    ${-1}
+        TRY
+            ${return_code} =    Run And Watch Command    ${logs_cmd}    timeout=${hive_timeout}
+            ...    output_should_contain=install completed successfully
+            Should Be Equal As Integers    ${return_code}    ${0}
+        EXCEPT    AS    ${watch_error}
+            Log To Console    ERROR: Check Hive Logs if present or you may have hit timeout ${hive_timeout}: ${watch_error}
+            Fail    Watch Hive Install Log failed for '${cluster_name}': ${watch_error}
+        END
+    FINALLY
+        Run Keyword And Ignore Error    Stop Hive Install Diagnostics Collector    ${collector}
     END
-    Should Be Equal As Integers    ${return_code}    ${0}
     ${hive_pods_status} =    Run And Return Rc
     ...    oc get pod -n ${namespace} --no-headers | awk '{print $3}' | grep -v 'Completed'
     IF    ${hive_pods_status} != 0
@@ -194,6 +243,11 @@ Wait For Cluster To Be Ready
     ${install_log_file} =    Set Variable    ${artifacts_dir}/${cluster_name}_install.log
     Create File    ${install_log_file}
     Run Keyword And Continue On Failure    Watch Hive Install Log    ${pool_name}    ${pool_namespace}
+    ${collector_console} =    Set Variable    ${artifacts_dir}/${cluster_name}_hive_installer_console.log
+    ${has_console} =    Run Keyword And Return Status    File Should Exist    ${collector_console}
+    IF    ${has_console}
+        Copy File    ${collector_console}    ${install_log_file}
+    END
     Log    Verifying that Cluster '${cluster_name}' has been provisioned and is running according to Hive Pool namespace '${pool_namespace}'      console=True    # robocop: disable:line-too-long
     ${provision_status} =    Run Process
     ...    oc -n ${pool_namespace} wait --for\=condition\=ProvisionFailed\=False cd ${clusterdeployment_name} --timeout\=15m    # robocop: disable:line-too-long

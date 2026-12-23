@@ -206,3 +206,25 @@ def test_process_can_be_terminated(fake_oc: Path, tmp_path: Path) -> None:
     assert "Starting Hive diagnostics collector" in output
     assert "Hive diagnostics collector stopped" in output
     assert not list(output_dir.glob("*.partial"))
+
+
+def test_sha256_contains_basename_only(fake_oc: Path, tmp_path: Path) -> None:
+    bundle_source = tmp_path / "source.tar.gz"
+    make_bundle(bundle_source)
+    (fake_oc / "bundle_source").write_bytes(bundle_source.read_bytes())
+    output_dir = tmp_path / "artifacts"
+
+    result = run_collector(output_dir)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    sha_file = output_dir / f"sts-e2e-test_{BUNDLE_NAME}.sha256"
+    assert sha_file.is_file()
+    content = sha_file.read_text().strip()
+    # Must be "<hash>  <basename>" not absolute path
+    assert f"  sts-e2e-test_{BUNDLE_NAME}" in content
+    assert "/" not in content.split()[-1] or content.split()[-1] == f"sts-e2e-test_{BUNDLE_NAME}"
+    # Verify sha256sum -c works from output_dir
+    check = subprocess.run(
+        ["sha256sum", "-c", str(sha_file)], cwd=str(output_dir), capture_output=True, text=True, check=False
+    )
+    assert check.returncode == 0, check.stdout + check.stderr

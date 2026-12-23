@@ -6,7 +6,7 @@ set -uo pipefail
 readonly POLL_INTERVAL="${HIVE_DIAGNOSTICS_POLL_INTERVAL:-10}"
 
 log() {
-    printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*"
+    printf -- '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*"
 }
 
 usage() {
@@ -125,7 +125,7 @@ copy_bundle() {
         && tar -tzf "${temporary}" >/dev/null 2>>"${error_log}"
     then
         mv -f "${temporary}" "${destination}"
-        sha256sum "${destination}" >"${destination}.sha256"
+        (cd "$(dirname "${destination}")" && sha256sum "$(basename "${destination}")" >"${destination}.sha256")
         log "Preserved Hive install log bundle at ${destination}"
         tmp_file=""
         return 0

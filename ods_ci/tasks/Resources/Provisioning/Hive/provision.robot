@@ -200,13 +200,15 @@ Watch Hive Install Log
     ${collector} =    Start Hive Install Diagnostics Collector    ${label_selector}    ${namespace}    ${hive_timeout}
     TRY
         Wait For Pods To Be Ready    label_selector=${label_selector}    namespace=${namespace}    timeout=5m
+        ${return_code} =    Set Variable    ${-1}
         TRY
             ${return_code} =    Run And Watch Command    ${logs_cmd}    timeout=${hive_timeout}
             ...    output_should_contain=install completed successfully
-        EXCEPT
-            Log To Console    ERROR: Check Hive Logs if present or you may have hit timeout ${hive_timeout}.
+            Should Be Equal As Integers    ${return_code}    ${0}
+        EXCEPT    AS    ${watch_error}
+            Log To Console    ERROR: Check Hive Logs if present or you may have hit timeout ${hive_timeout}: ${watch_error}
+            Fail    Watch Hive Install Log failed for '${cluster_name}': ${watch_error}
         END
-        Should Be Equal As Integers    ${return_code}    ${0}
     FINALLY
         Run Keyword And Ignore Error    Stop Hive Install Diagnostics Collector    ${collector}
     END
@@ -241,6 +243,11 @@ Wait For Cluster To Be Ready
     ${install_log_file} =    Set Variable    ${artifacts_dir}/${cluster_name}_install.log
     Create File    ${install_log_file}
     Run Keyword And Continue On Failure    Watch Hive Install Log    ${pool_name}    ${pool_namespace}
+    ${collector_console} =    Set Variable    ${artifacts_dir}/${cluster_name}_hive_installer_console.log
+    ${has_console} =    Run Keyword And Return Status    File Should Exist    ${collector_console}
+    IF    ${has_console}
+        Copy File    ${collector_console}    ${install_log_file}
+    END
     Log    Verifying that Cluster '${cluster_name}' has been provisioned and is running according to Hive Pool namespace '${pool_namespace}'      console=True    # robocop: disable:line-too-long
     ${provision_status} =    Run Process
     ...    oc -n ${pool_namespace} wait --for\=condition\=ProvisionFailed\=False cd ${clusterdeployment_name} --timeout\=15m    # robocop: disable:line-too-long

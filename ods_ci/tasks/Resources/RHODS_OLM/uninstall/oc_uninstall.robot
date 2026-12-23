@@ -1,3 +1,7 @@
+*** Settings ***
+Resource   ../config/cluster.robot
+
+
 *** Keywords ***
 Trigger RHODS Uninstall
   Oc Create  kind=ConfigMap  namespace=redhat-ods-operator
@@ -5,9 +9,7 @@ Trigger RHODS Uninstall
   Log  Triggered RHODS uninstallation
 
 Verify RHODS Uninstallation
-  IF  "${cluster_type}" != "selfmanaged"
-      FAIL    Unsupported cluster_type "${cluster_type}": the managed service was removed in RHOAI 3.x
-  END
+  Validate RHOAI Install Type
   Run Keyword And Expect Error  *Not Found*
   ...  Oc Get  kind=CatalogSource  namespace=openshift-marketplace
   ...  field_selector=metadata.name=${CATALOG_NAME}

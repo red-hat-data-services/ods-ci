@@ -10,6 +10,7 @@ Resource         ../../Resources/Page/ODH/ODHDashboard/ODHDataScienceProject/Pro
 Resource         ../../Resources/Page/ODH/ODHDashboard/ODHDataScienceProject/Workbenches.resource
 Resource         ../../Resources/Page/ODH/ODHDashboard/ODHDataScienceProject/Storages.resource
 Resource         ../../Resources/CLI/DataSciencePipelines/DataSciencePipelinesBackend.resource
+Resource         ../../Resources/CLI/DSCPrerequisites.resource
 Resource         ../../Resources/Page/ODH/ODHDashboard/ODHDataSciencePipelines.resource
 Library          Screenshot
 Library          String
@@ -31,6 +32,7 @@ ${PV_NAME} =    ods-ci-pv-elyra
 ${PV_DESCRIPTION} =    ods-ci-pv-elyra is a PV created to test Elyra in workbenches
 ${PV_SIZE} =    2
 ${ENVS_LIST} =    ${NONE}
+${PROJECT_TO_DELETE} =    ${NONE}
 
 
 *** Test Cases ***
@@ -62,6 +64,7 @@ Elyra Pipelines Suite Setup    # robocop: off=too-many-calls-in-keyword
     [Documentation]    Suite Setup. The project and the pipeline server are created from the CLI.
     Set Library Search Order    SeleniumLibrary
     RHOSi Setup
+    Require DSC Components Ready    aipipelines    workbenches    dashboard
     Set Suite Variable    ${USERNAME}    ${TEST_USER_3.USERNAME}
     Set Suite Variable    ${PASSWORD}    ${TEST_USER_3.PASSWORD}
     Launch Data Science Project Main Page    username=${USERNAME}    password=${PASSWORD}
@@ -78,10 +81,12 @@ Elyra Pipelines Suite Setup    # robocop: off=too-many-calls-in-keyword
 Elyra Pipelines Suite Teardown
     [Documentation]    If anything in the suite fails, this collects pipeline diagnostics,
     ...    and then it closes the browser and deletes the test project.
-    IF    '${SUITE_STATUS}' == 'FAIL'
-        Log Pipeline Diagnostics    ${PRJ_TITLE}
+    IF    $PROJECT_TO_DELETE is not None
+        IF    $SUITE_STATUS == 'FAIL'
+            Log Pipeline Diagnostics    ${PROJECT_TO_DELETE}
+        END
+        Delete Project Via CLI By Display Name    displayed_name=${PROJECT_TO_DELETE}
     END
-    Delete Project Via CLI By Display Name    displayed_name=${PROJECT_TO_DELETE}
     Close All Browsers
 
 Verify Pipelines Integration With Elyra Running Hello World Pipeline Test     # robocop: off=too-many-calls-in-keyword

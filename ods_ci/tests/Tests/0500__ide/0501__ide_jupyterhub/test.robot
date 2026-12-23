@@ -2,6 +2,7 @@
 Library          DebugLibrary
 Resource         ../../../Resources/ODS.robot
 Resource         ../../../Resources/Common.robot
+Resource         ../../../Resources/CLI/DSCPrerequisites.resource
 Resource         ../../../Resources/Page/ODH/JupyterHub/JupyterHubSpawner.robot
 Resource         ../../../Resources/Page/ODH/JupyterHub/JupyterHubSpawner.robot
 Resource         ../../../Resources/Page/ODH/ODHDashboard/ODHDashboard.robot
@@ -74,6 +75,7 @@ Can Spawn Notebook
 JupyterHub Testing Suite Setup
     Set Library Search Order  SeleniumLibrary
     RHOSi Setup
+    Require DSC Components Ready    workbenches    dashboard
     # Clean up any existing notebook CR for the test user to prevent conflicts
     TRY
         Delete User Notebook CR    ${TEST_USER.USERNAME}

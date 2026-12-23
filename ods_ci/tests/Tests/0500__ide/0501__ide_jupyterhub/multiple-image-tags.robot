@@ -2,7 +2,9 @@
 Documentation    Test Suite for the multiple notebook image versions
 Resource         ../../../Resources/ODS.robot
 Resource         ../../../Resources/Common.robot
+Resource         ../../../Resources/CLI/DSCPrerequisites.resource
 Resource         ../../../Resources/Page/ODH/JupyterHub/JupyterHubSpawner.robot
+Suite Setup      Multiple Image Tags Suite Setup
 Suite Teardown   End Web Test
 Test Tags       JupyterHub
 
@@ -20,15 +22,14 @@ Verify All OOTB Images Have Version Dropdowns
     ...                with an N and N-1 pick.
     [Tags]    Smoke
     ...       ODS-2125
-    [Setup]    Multiple Image Tags Suite Setup
     FOR    ${image}    IN    @{IMAGE_LIST}
         Verify Version Dropdown Is Present    ${image}
     END
-    [Teardown]    End Web Test
 
 
 *** Keywords ***
 Multiple Image Tags Suite Setup
     [Documentation]    Suite Setup, launches spawner page
+    Require DSC Components Ready    workbenches    dashboard
     Begin Web Test
     Launch JupyterHub Spawner From Dashboard

@@ -28,8 +28,7 @@ Check For Correct Component Images
     [Tags]                  Operator                RHOAIENG-12576          Smoke
     [Template]          Check Image On Csv And Deployment
     codeflare               codeflare-operator-manager                              ${CODEFLARE_LABEL_SELECTOR}                     odh_codeflare_operator_image    
-    modelregistry           model-registry-operator-controller-manager              ${MODELREGISTRY_CONTROLLER_LABEL_SELECTOR}      odh_mlmd_grpc_server_image      
-    modelregistry           model-registry-operator-controller-manager              ${MODELREGISTRY_CONTROLLER_LABEL_SELECTOR}      odh_model_registry_image        
+    modelregistry           model-registry-operator-controller-manager              ${MODELREGISTRY_CONTROLLER_LABEL_SELECTOR}      odh_model_registry_operator_image    
     trustyai                trustyai-service-operator-controller-manager            ${TRUSTYAI_CONTROLLER_MANAGER_LABEL_SELECTOR}   odh_trustyai_service_operator_image
     ray                     kuberay-operator                                        ${RAY_LABEL_SELECTOR}                           odh_kuberay_operator_controller_image
     kueue                   kueue-controller-manager                                ${KUEUE_LABEL_SELECTOR}                         odh_kueue_controller_image

@@ -35,10 +35,6 @@ ${ALLOWED_GROUPS}       system:authenticated
 Verify RHODS User Groups
     [Documentation]    Verify User Configuration after the upgrade
     [Tags]      Upgrade     Platform        RHOAIENG-19806
-    Get Auth Cr Config Data
-    ${auth_admins}       Set Variable        ${AUTH_PAYLOAD[0]['spec']['adminGroups']}
-    ${auth_allowed}      Set Variable        ${AUTH_PAYLOAD[0]['spec']['allowedGroups']}
-
     ${rc}    ${adm_groups}=    Run And Return Rc And Output
     ...    oc get configmap ${USERGROUPS_CONFIG_MAP} -n ${UPGRADE_NS} -o jsonpath='{.data.adm_groups}'
     Should Be Equal As Integers     ${rc}      0
@@ -47,8 +43,10 @@ Verify RHODS User Groups
     ...    oc get configmap ${USERGROUPS_CONFIG_MAP} -n ${UPGRADE_NS} -o jsonpath='{.data.allwd_groups}'
     Should Be Equal As Integers     ${rc}      0
 
-    Should Be Equal    "${adm_groups}"    "${auth_admins}"   msg="Admin groups are not equal"
-    Should Be Equal    "${allwd_groups}"    "${auth_allowed}"   msg="Allowed groups are not equal"
+    @{expected_admins}    Evaluate    ast.literal_eval($adm_groups)    modules=ast
+    @{expected_allowed}    Evaluate    ast.literal_eval($allwd_groups)    modules=ast
+    Auth CR Should Have Admin Groups        @{expected_admins}
+    Auth CR Should Have Allowed Groups      @{expected_allowed}
 
     [Teardown]      Set Default Users
 
@@ -152,12 +150,6 @@ Run feast modular operator post upgrade test
 
 
 *** Keywords ***
-Get Auth Cr Config Data
-    [Documentation]    Get payload from Auth CR
-    ${AUTH_PAYLOAD}    Oc Get    kind=Auth    namespace=${APPLICATIONS_NAMESPACE}
-    ...    field_selector=metadata.name==auth
-    Set Suite Variable    ${AUTH_PAYLOAD}
-
 Set Default Users
     [Documentation]    Set Default user settings
     Set Standard RHODS Groups Variables

@@ -12,37 +12,88 @@ ${SINGLE_MODE_SERVING_CHECK_BOX}=   //input[@id="single-model-serving-platform-e
 ${MULTI_MODEL_SERVING_CHECK_BOX}=   //input[@id="multi-model-serving-platform-enabled-checkbox"]
 ${CUSTOM_EMPTY_GROUP}=    empty-group
 ${ADMIN_GROUPS_SECTION}=    //div[@data-testid="data-science-administrator-groups"]
-${ADMIN_GROUPS_LIST}=    ${ADMIN_GROUPS_SECTION}//div[@role="group" and @aria-label="Current selections"]
 ${USER_GROUPS_SECTION}=    //div[@data-testid="data-science-user-groups"]
-${USER_GROUPS_LIST}=    ${USER_GROUPS_SECTION}//div[@role="group" and @aria-label="Current selections"]
+${GROUP_SETTINGS_TABLE}=    //table[starts-with(@data-testid, "group-settings-table")]
+${ADD_GROUP_BUTTON}=    //button[@data-testid="add-group-button"]
+# RHOAI 3.5 renders an inline typeahead per group section instead of a multi-select.
+# Groups are persisted immediately via a per-row "save-new-group-button".
+${GROUP_TYPEAHEAD_TOGGLE}=    //button[@aria-label="Typeahead menu toggle"]
+${GROUP_TYPEAHEAD_FILTER}=    //input[@aria-label="Type to filter"]
+${SAVE_NEW_GROUP_BUTTON}=    //button[@data-testid="save-new-group-button"]
+${REMOVE_GROUP_MODAL}=    //div[@data-testid="remove-group-modal"]
+${MODAL_REMOVE_BUTTON}=    //button[@data-testid="modal-remove-button"]
 ${SAVE_BUTTON}=    //button[contains(., "Save changes")]
 
 *** Keywords ***
+Dismiss Whats New Modal If Present
+    [Documentation]    Closes the "What's new in OpenShift AI" tour modal if it is shown.
+    ...   The modal is portalled over the page and its bullseye overlay intercepts clicks
+    ...   aimed at the group tables, so it has to be dismissed before interacting.
+    ${skip}=    Set Variable    //button[@data-testid="whats-new-skip-tour"]
+    ${visible}=    Run Keyword And Return Status
+    ...    Wait Until Element Is Visible    xpath:${skip}    timeout=2s
+    IF    ${visible}
+        Run Keyword And Ignore Error    Click Element    xpath:${skip}
+        Run Keyword And Ignore Error    Wait Until Element Is Not Visible    xpath:${skip}    timeout=10s
+    END
+
+Click Element Via Javascript
+    [Documentation]  Waits for ${locator} to be visible and triggers a DOM click on it.
+    ...   Used where PatternFly 6 portals or backdrop overlays intercept pointer events.
+    [Arguments]    ${locator}    ${timeout}=10s
+    Wait Until Element Is Visible    ${locator}    timeout=${timeout}
+    ${element}=    Get WebElement    ${locator}
+    Execute Javascript    arguments[0].click();    ARGUMENTS    ${element}
+
+Open Group Typeahead And Select Candidate
+    [Documentation]  Opens the inline group typeahead in ${section}, filters for ${group},
+    ...   and clicks the matching candidate from the portalled PatternFly 6 menu.
+    [Arguments]    ${section}    ${group}
+    Click Element Via Javascript    ${section}${ADD_GROUP_BUTTON}    timeout=30s
+    Wait Until Element Is Visible    ${section}${GROUP_TYPEAHEAD_TOGGLE}    timeout=10s
+    ${toggle_expanded}=    Get Element Attribute    ${section}${GROUP_TYPEAHEAD_TOGGLE}    aria-expanded
+    IF    $toggle_expanded != "true"    Click Element Via Javascript    ${section}${GROUP_TYPEAHEAD_TOGGLE}
+    Wait Until Element Is Visible    ${section}${GROUP_TYPEAHEAD_FILTER}    timeout=10s
+    Input Text    ${section}${GROUP_TYPEAHEAD_FILTER}    ${group}
+    # PatternFly 6 portals the menu to document.body; candidates are BUTTON.pf-v6-c-menu__item.
+    ${option_xp}=    Catenate    SEPARATOR=
+    ...    //*[contains(@class, "pf-v6-c-menu__item")]
+    ...    [normalize-space(.)="${group}" or normalize-space(.)='Create "${group}"'
+    ...    ${SPACE}or normalize-space(.)='Select "${group}"']
+    Click Element Via Javascript    ${option_xp}
+
+Add Group To User Management Section
+    [Documentation]  Add a single OpenShift group to either the administrator or the user
+    ...   groups section of Settings > User management.
+    [Arguments]    ${section}    ${group}    ${dismiss_modal}=${TRUE}
+    Wait Until Element Is Visible    ${section}${ADD_GROUP_BUTTON}    timeout=30s
+    IF    ${dismiss_modal}    Dismiss Whats New Modal If Present
+    ${already_listed}=    Run Keyword And Return Status    Wait Until Element Is Visible
+    ...    ${section}${GROUP_SETTINGS_TABLE}//td[normalize-space(.)="${group}"]    timeout=3s
+    IF    ${already_listed}    RETURN
+    Open Group Typeahead And Select Candidate    ${section}    ${group}
+    Wait Until Element Is Enabled    ${section}${SAVE_NEW_GROUP_BUTTON}    timeout=10s
+    Click Element Via Javascript    ${section}${SAVE_NEW_GROUP_BUTTON}
+    Wait Until Element Is Visible
+    ...    ${section}${GROUP_SETTINGS_TABLE}//td[normalize-space(.)="${group}"]    timeout=30s
+
 Add OpenShift Groups To Data Science Administrators
     [Documentation]  Add OpenShift Groups to Data Science administrators From RHODS Dashboard
     [Arguments]     @{admin_groups}
-    Click Button   ${ADMIN_GROUPS_SECTION}//button[@aria-label="Select the OpenShift groups that contain all Data Science administrators."]
+    Wait Until Element Is Visible    ${ADMIN_GROUPS_SECTION}${ADD_GROUP_BUTTON}    timeout=30s
+    Dismiss Whats New Modal If Present
     FOR    ${group}    IN    @{admin_groups}
-        ${present}=    Run Keyword And Return Status    Element Should Be Visible
-        ...    ${ADMIN_GROUPS_SECTION}//div[@data-testid="group-setting-select"]//ul//*[text()="${group}"]
-        IF    not ${present}
-            Click Element       //li[@data-testid="select-multi-typeahead-${group}"]/button
-        END
+        Add Group To User Management Section    ${ADMIN_GROUPS_SECTION}    ${group}    dismiss_modal=${FALSE}
     END
-    Press Keys    None    ESC
 
 Add OpenShift Groups To Data Science User Groups
     [Documentation]  Add OpenShift Groups to Data Science User From RHODS Dashboard
     [Arguments]     @{user_groups}
-    Click Button   ${USER_GROUPS_SECTION}//button[@aria-label="Select the OpenShift groups that contain all Data Science users."]
+    Wait Until Element Is Visible    ${USER_GROUPS_SECTION}${ADD_GROUP_BUTTON}    timeout=30s
+    Dismiss Whats New Modal If Present
     FOR    ${group}    IN    @{user_groups}
-        ${present}=    Run Keyword And Return Status    Element Should Be Visible
-        ...      ${USER_GROUPS_SECTION}//div[@data-testid="group-setting-select"]//ul//*[text()="${group}"]
-        IF    not ${present}
-            Click Element       //li[@data-testid="select-multi-typeahead-${group}"]/button
-        END
+        Add Group To User Management Section    ${USER_GROUPS_SECTION}    ${group}    dismiss_modal=${FALSE}
     END
-    Press Keys    None    ESC
 
 Launch Dashboard And Check User Management Option Is Available For The User
     [Documentation]  Login To Dashboard And Check User Management Option Availablity.
@@ -52,67 +103,174 @@ Launch Dashboard And Check User Management Option Is Available For The User
     ...    dashboard_url=${ODH_DASHBOARD_URL}  browser=${BROWSER.NAME}  browser_options=${BROWSER.OPTIONS}
     Verify Service Account Authorization Not Required
     IF    ${settings_should_be}
+        # The "What's new" tour modal is already up when the dashboard lands and its
+        # overlay intercepts pointer events, so it must be dismissed before navigating.
+        Dismiss Whats New Modal If Present
         # Wait up to 2 minutes as a workaround for bug RHOAIENG-11116
         Menu.Navigate To Page    Settings    User management    timeout=2m
-        Wait Until Element Is Visible    //button[@aria-label="Select the OpenShift groups that contain all Data Science administrators."]    timeout=10s
+        Wait Until Element Is Visible    ${ADMIN_GROUPS_SECTION}${ADD_GROUP_BUTTON}    timeout=10s
+        Wait Until Element Is Visible    ${USER_GROUPS_SECTION}${ADD_GROUP_BUTTON}    timeout=10s
+        # The modal can also be raised again after the SPA route change.
+        Dismiss Whats New Modal If Present
     ELSE
         Verify Cluster Settings Is Not Available
     END
 
+Confirm Group Removal Modal If Present
+    [Documentation]  Confirms the "Remove group?" ContentModal (data-testid="remove-group-modal")
+    ...   that RHOAI 3.5 opens when a row's remove button is clicked.
+    ${modal_open}=    Run Keyword And Return Status
+    ...    Wait Until Element Is Visible    ${REMOVE_GROUP_MODAL}    timeout=5s
+    IF    ${modal_open}
+        Click Element Via Javascript    ${MODAL_REMOVE_BUTTON}
+        Wait Until Element Is Not Visible    ${REMOVE_GROUP_MODAL}    timeout=30s
+    END
+
+Click Remove Button And Confirm Disappearance
+    [Documentation]  Clicks a row's remove button, confirms the removal modal, and waits
+    ...   for the row button to disappear from the table.
+    [Arguments]    ${remove_button}
+    Click Element Via Javascript    ${remove_button}
+    Confirm Group Removal Modal If Present
+    Wait Until Page Does Not Contain Element    ${remove_button}    timeout=30s
+
+Remove Group From User Management Section
+    [Documentation]  Remove a single group from a Settings > User management section.
+    ...   RHOAI 3.5 lists groups in a table row with a per-row remove button whose
+    ...   data-testid is "remove-group-button <group>" and opens a confirmation modal.
+    [Arguments]    ${section}    ${group}    ${dismiss_modal}=${TRUE}
+    Wait Until Element Is Visible    ${section}    timeout=30s
+    IF    ${dismiss_modal}    Dismiss Whats New Modal If Present
+    ${remove_button}=    Set Variable
+    ...    ${section}//button[@data-testid="remove-group-button ${group}"]
+    ${listed}=    Run Keyword And Return Status
+    ...    Wait Until Element Is Visible    ${remove_button}    timeout=5s
+    IF    not ${listed}    RETURN
+    ${aria_disabled}=    Get Element Attribute    ${remove_button}    aria-disabled
+    IF    $aria_disabled == "true"    RETURN
+    Click Remove Button And Confirm Disappearance    ${remove_button}
+
 Remove OpenShift Groups From Data Science User Groups
     [Documentation]   Remove OpenShift Groups From Data Science User Groups From Dashboard
     [Arguments]   @{user_groups}
+    Wait Until Element Is Visible    ${USER_GROUPS_SECTION}    timeout=30s
+    Dismiss Whats New Modal If Present
     FOR    ${group}    IN    @{user_groups}
-        ${group_exists}=    Run Keyword And Return Status
-        ...    Wait Until Element Is Visible    ${USER_GROUPS_LIST}//*[.="${group}"]    timeout=10s
-        IF    ${group_exists}    Click Button
-        ...    ${USER_GROUPS_LIST}//*[.="${group}"]/following::button[@aria-label="close"]
+        Remove Group From User Management Section    ${USER_GROUPS_SECTION}    ${group}    dismiss_modal=${FALSE}
     END
-    Press Keys    None    ESC
 
 Remove OpenShift Groups From Data Science Administrator Groups
     [Documentation]  Remove OpenShift Groups From Data Science Administrator Groups From Dashboard
     [Arguments]     @{admin_groups}
+    Wait Until Element Is Visible    ${ADMIN_GROUPS_SECTION}    timeout=30s
+    Dismiss Whats New Modal If Present
     FOR    ${group}    IN    @{admin_groups}
-        ${group_exists}=    Run Keyword And Return Status
-        ...    Wait Until Element Is Visible    ${ADMIN_GROUPS_LIST}//*[.="${group}"]    timeout=10s
-        IF    ${group_exists}    Click Button
-        ...    ${ADMIN_GROUPS_LIST}//*[.="${group}"]/following::button[@aria-label="close"]
+        Remove Group From User Management Section    ${ADMIN_GROUPS_SECTION}    ${group}    dismiss_modal=${FALSE}
     END
-    Press Keys    None    ESC
+
+Get Removable Group Names In Section
+    [Documentation]  Returns the group names for all enabled remove buttons in ${section}.
+    ...   Extracting names before mutating the DOM avoids StaleElementReferenceException
+    ...   when multiple rows are removed in sequence.
+    [Arguments]    ${section}
+    @{buttons}=    Get WebElements
+    ...    ${section}//button[starts-with(@data-testid, "remove-group-button") and not(@aria-disabled="true")]
+    @{groups}=    Create List    # robocop: disable:replace-create-with-var
+    FOR    ${btn}    IN    @{buttons}
+        ${testid}=    Get Element Attribute    ${btn}    data-testid
+        ${group}=    Evaluate    $testid.removeprefix("remove-group-button ")
+        Append To List    ${groups}    ${group}
+    END
+    RETURN    @{groups}
+
+Prune Extra Groups From User Management Section
+    [Documentation]  Removes every removable group in ${section} that is not in @{keep_groups}.
+    ...   Call after adding @{keep_groups} so any previously-sole custom group is no longer
+    ...   protected by RHOAI 3.5's minimum-one-group rule.
+    [Arguments]    ${section}    @{keep_groups}
+    Wait Until Element Is Visible    ${section}    timeout=30s
+    Dismiss Whats New Modal If Present
+    @{removable}=    Get Removable Group Names In Section    ${section}
+    FOR    ${group}    IN    @{removable}
+        IF    $group not in $keep_groups
+            Remove Group From User Management Section    ${section}    ${group}    dismiss_modal=${FALSE}
+        END
+    END
 
 Save Changes In User Management Setting
-    [Documentation]  Save User Management Settings In Dashboard
+    [Documentation]  Save User Management Settings In Dashboard.
+    ...   RHOAI 3.5 persists every group change immediately through the per-row
+    ...   "Save group" button, so the page level "Save changes" button no longer exists.
+    ...   Kept as a no-op so existing callers and test cases keep working unchanged.
     [Arguments]    ${timeout}=3s
-    Press Keys    None    ESC
-    Scroll Element Into View    ${SAVE_BUTTON}
-    ${button_enabled}=    Run Keyword And Return Status
-    ...    Wait Until Element Is Enabled   ${SAVE_BUTTON}
-    IF    ${button_enabled}
-        Click Button    ${SAVE_BUTTON}
-    END
+    Log    No global Save button on Settings > User management in RHOAI 3.5; changes apply immediately
+    ...    console=False
+    # Give the operator a moment to reconcile, mirroring the waiting the old button implied.
+    Sleep    ${timeout}
+
+Auth CR Should Have Admin Groups
+    [Documentation]  Verify the Auth CR lists exactly '@{admin_groups}' as adminGroups.
+    ...   Since RHOAI 3.5 the administrator/user groups live in the cluster wide "auth"
+    ...   object (services.platform.opendatahub.io/v1alpha1 Auth) as proper lists, and
+    ...   "OdhDashboardConfig.spec.groupsConfig" is frozen: it rejects any write with
+    ...   "Can no longer modify group configurations here, see the Auth resource instead".
+    [Arguments]    @{admin_groups}
+    Wait Until Keyword Succeeds    15s    2s
+    ...    Verify Auth CR Groups Field    adminGroups    @{admin_groups}
+
+Auth CR Should Have Allowed Groups
+    [Documentation]  Verify the Auth CR lists exactly '@{allowed_groups}' as allowedGroups.
+    ...   See "Auth CR Should Have Admin Groups" for why the Auth CR is used.
+    [Arguments]    @{allowed_groups}
+    Wait Until Keyword Succeeds    15s    2s
+    ...    Verify Auth CR Groups Field    allowedGroups    @{allowed_groups}
+
+Verify Auth CR Groups Field
+    [Documentation]  Helper to fetch the Auth CR and compare ${field} against @{expected_groups},
+    ...   tolerating an omitted or null field when the list is empty.
+    [Arguments]    ${field}    @{expected_groups}
+    ${auth}=    Oc Get    kind=Auth    api_version=services.platform.opendatahub.io/v1alpha1
+    ...    field_selector=metadata.name=auth
+    Should Not Be Empty    ${auth}    msg=Auth CR not found
+    @{actual}=    Evaluate    ($auth[0].get("spec") or {}).get($field) or []
+    Lists Should Be Equal    ${expected_groups}    ${actual}    ignore_order=True
 
 AdminGroups In OdhDashboardConfig CRD Should Be
-    [Documentation]  Verify OdhDashboardConfig Admin Groups include '${UIadminGroupsList}'
+    [Documentation]  Deprecated alias kept for existing callers; verifies adminGroups in the Auth CR.
     [Arguments]  @{UIadminGroupsList}
-    ${dashnoardConfig}   Oc Get   kind=OdhDashboardConfig   namespace=${APPLICATIONS_NAMESPACE}  field_selector=metadata.name=odh-dashboard-config
-    ${adminGroups}  Set Variable  ${dashnoardConfig[0]["spec"]["groupsConfig"]["adminGroups"]}
-    @{adminGroupsList}  Split String  ${adminGroups}  ,
-    Lists Should Be Equal    ${UIadminGroupsList}  ${adminGroupsList}    ignore_order=True
+    Auth CR Should Have Admin Groups    @{UIadminGroupsList}
 
 AllowedGroups In OdhDashboardConfig CRD Should Be
-    [Documentation]  Verify OdhDashboardConfig Allowed Groups include '${UIallowedGroupList}'
+    [Documentation]  Deprecated alias kept for existing callers; verifies allowedGroups in the Auth CR.
     [Arguments]   @{UIallowedGroupList}
-    ${dashnoardConfig}   Oc Get   kind=OdhDashboardConfig   namespace=${APPLICATIONS_NAMESPACE}  field_selector=metadata.name=odh-dashboard-config
-    ${allowedGroups}  Set Variable  ${dashnoardConfig[0]["spec"]["groupsConfig"]["allowedGroups"]}
-    @{allowedGroupsList}  Split String  ${allowedGroups}  ,
-    Lists Should Be Equal    ${UIallowedGroupList}  ${allowedGroupsList}    ignore_order=True
+    Auth CR Should Have Allowed Groups    @{UIallowedGroupList}
 
 Clear User Management Settings
-    [Documentation]  Clear all groups from User Management Settings
-    @{remove_users_list}  Get Webelements  ${GROUP_BTN_XP}
-    FOR  ${user}   IN   @{remove_users_list}
-        Click Button  ${GROUP_BTN_XP}
+    [Documentation]  Clear all administrator and user groups from User Management Settings.
+    ...   RHOAI 3.5 exposes one remove button per listed group rather than a shared
+    ...   "Clear input value" button, and every removal is confirmed via modal.
+    Wait Until Element Is Visible    ${ADMIN_GROUPS_SECTION}    timeout=30s
+    Dismiss Whats New Modal If Present
+    FOR    ${section}    IN    ${ADMIN_GROUPS_SECTION}    ${USER_GROUPS_SECTION}
+        Clear Removable Groups In Section    ${section}
+    END
+
+Clear Removable Groups In Section
+    [Documentation]    Removes every group in a User management section whose remove button
+    ...   is actually enabled, removing from the bottom up ([-1]) so that default groups
+    ...   at the top of the table (e.g. rhods-admins, system:authenticated) are kept as
+    ...   the protected last remaining group rather than an extra group added below them.
+    [Arguments]    ${section}
+    ${enabled_remove}=    Set Variable
+    ...    ${section}//button[starts-with(@data-testid, "remove-group-button") and not(@aria-disabled="true")]
+    ${remaining}=    Get Element Count    ${enabled_remove}
+    WHILE    ${remaining} > 0    limit=25
+    ...    on_limit_message=Could not clear removable groups in ${section}
+        @{remove_buttons}=    Get WebElements    ${enabled_remove}
+        ${testid}=    Get Element Attribute    ${remove_buttons}[-1]    data-testid
+        Click Remove Button And Confirm Disappearance
+        ...    ${section}//button[@data-testid="${testid}"]
+        ${remaining}=    Get Element Count    ${enabled_remove}
     END
 
 Set Pod Toleration Via UI
@@ -141,7 +299,11 @@ Disable Pod Toleration Via UI
 Save Changes In Cluster Settings
     [Documentation]    Clicks on the "Save changes" button in Cluster settings and
     ...    waits until "Cluster settings changes saved" is shown
-    Save Changes In User Management Setting
+    Press Keys    None    ESC
+    Scroll Element Into View    ${SAVE_BUTTON}
+    Wait Until Element Is Enabled    ${SAVE_BUTTON}
+    Click Button    ${SAVE_BUTTON}
+    Wait Until Page Contains    Cluster settings changes saved    timeout=15s
     # New setting applies after a few seconds, empirically >15s.
     # Sleep here to make sure it is applied.
     Sleep  30s

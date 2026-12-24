@@ -188,7 +188,10 @@ Install RHODS
            FAIL    Provided test environment and install type is not supported
       END
   END
-  Wait Until Csv Is Ready    display_name=${csv_display_name}    operators_namespace=${OPERATOR_NAMESPACE}
+  # 35m covers one full slow bundle-unpack cycle now that the OperatorGroup carries
+  # bundle-unpack-timeout=30m (see ods-ci #3284 / RHAI-139015); without the raised
+  # budget the 10m default cannot survive an unpack that legitimately exceeds it.
+  Wait Until Csv Is Ready    display_name=${csv_display_name}    operators_namespace=${OPERATOR_NAMESPACE}    timeout=35m
   # Approve any pending installplans for transitive OLM dependencies (e.g. ServiceMesh)
   Approve All Pending Installplans    openshift-operators
   IF  "${is_upgrade}" == "False"

@@ -283,13 +283,31 @@ Is Resource Present
     Should Be Equal    "${rc}"    "${expected_result}"    msg=${resource} does not exist in ${namespace}, ${output}
 
 Create Namespace In Openshift
-    [Documentation]    Create a new namespace if it does not already exist
+    [Documentation]    Create a new namespace if it does not already exist.
+    ...                Retries briefly: on freshly reinstalled clusters a previous
+    ...                namespace of the same name can still be Terminating - a
+    ...                Terminating namespace is not treated as present, and the
+    ...                create error is surfaced instead of a stale get error (#3276).
     [Arguments]    ${namespace}
-    ${rc}   ${output}=    Run And Return Rc And Output    oc get project ${namespace}
-    IF    ${rc} != 0
-        ${rc}=     Run And Return Rc    oc new-project ${namespace}
-        Should Be Equal    "${rc}"    "0"   msg=${output}
+    ${rc}   ${phase}=    Run And Return Rc And Output    oc get project ${namespace} -o jsonpath={.status.phase}
+    IF    ${rc} == 0 and '${phase}' == 'Active'
+        RETURN
     END
+    Wait Until Keyword Succeeds    2 min    15 sec
+    ...    Create Project And Verify    ${namespace}
+
+Create Project And Verify
+    [Documentation]    Create the project and surface the create error (not a
+    ...                stale get error). Returns without failing once the namespace
+    ...                exists and is Active; a Terminating namespace of the same
+    ...                name is not treated as ready.
+    [Arguments]    ${namespace}
+    ${rc}   ${phase}=    Run And Return Rc And Output    oc get project ${namespace} -o jsonpath={.status.phase}
+    IF    ${rc} == 0 and '${phase}' == 'Active'
+        RETURN
+    END
+    ${rc}    ${create_output}=    Run And Return Rc And Output    oc new-project ${namespace}
+    Should Be Equal    "${rc}"    "0"    msg=${create_output}
 
 Delete Namespace From Openshift
     [Documentation]    Delete namespace from opneshift if it exists

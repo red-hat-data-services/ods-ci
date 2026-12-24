@@ -104,7 +104,7 @@ Verify Pipelines Integration With Kale Running Candies Pipeline Test     # roboc
     ...                 storage=Persistent  pv_existent=${FALSE}
     ...                 pv_name=${PV_NAME}_${img}  pv_description=${PV_DESCRIPTION}  pv_size=${PV_SIZE}
     ...                 envs=${ENVS_LIST}
-    Start Workbench     workbench_title=kale_${img}    timeout=${workbench_timeout}
+    Start Workbench     workbench_title=kale_${img}    timeout=${workbench_timeout}    project_title=${PRJ_TITLE}
     ${dashboard_window}=    Launch And Access Workbench    workbench_title=kale_${img}
     ${repo_url}=    Get Variable Value    ${GIT_HTTPS_URL}    ${EMPTY}
     IF    '${repo_url}' == '${EMPTY}'

@@ -112,7 +112,7 @@ Project Should Be Listed
 Wait Until Project Is Listed
     [Documentation]    Waits until the DS projects appears in the list in DS project Home Page
     [Arguments]     ${project_title}    ${timeout}=30s
-    Wait Until Page Contains Element    xpath=//table[@data-testid="project-view-table"]//td[@data-label="Name"]//a[text()="${project_title}"]
+    Wait Until Page Contains Element    xpath=//table[@data-testid="project-view-table"]//td[@data-label="Name"]//a[normalize-space()="${project_title}"]
     ...    timeout=${timeout}
 
 Project Should Not Be Listed
@@ -125,7 +125,7 @@ Project's Owner Should Be
     [Arguments]     ${project_title}    ${expected_username}
     Run Keyword And Continue On Failure
     ...    Page Should Contain Element
-    ...    xpath=//a[text()="${project_title}"]/ancestor::td[@data-label='Name']//small[text()="${expected_username}"]
+    ...    xpath=//a[normalize-space()="${project_title}"]/ancestor::td[@data-label='Name']//small[normalize-space()="${expected_username}"]
 
 Create Data Science Project
     [Documentation]    Creates a DS Project with the given ${title}, ${description} and ${resource_name}.
@@ -134,7 +134,7 @@ Create Data Science Project
     IF    ${existing_project}
         Filter Projects By Name    ${title}
         ${existing_project}=  Run Keyword And Return Status
-        ...    Wait Until Page Contains Element    xpath://a[text()="${title}"]
+        ...    Wait Until Page Contains Element    xpath://a[normalize-space()="${title}"]
     END
     IF    ${existing_project}
         Log    DS Project '${title}' already exists, reusing project    console=True

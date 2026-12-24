@@ -518,7 +518,7 @@ Check External Links Status
     ...                  an environment artifact, not a dashboard defect (#3267).
     [Arguments]     ${links}
     FOR  ${idx}  ${href}  IN ENUMERATE  @{links}  start=1
-        IF    ${href}.startswith('https://docs.redhat.com')
+        IF    '${href}'.startswith('https://docs.redhat.com')
             ${status}=    Check Docs Link Reachable    ${href}
         ELSE
             ${status}=  Check HTTP Status Code   link_to_check=${href}

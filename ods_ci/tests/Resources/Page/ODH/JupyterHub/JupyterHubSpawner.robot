@@ -216,7 +216,7 @@ Get Spawner Environment Variable Value
    RETURN  ${env_var_value}
 
 Spawn Notebook
-    [Documentation]  Start the notebook pod spawn and wait ${spawner_timeout} seconds (DEFAULT: 600s)
+    [Documentation]  Start the notebook pod spawn and wait ${spawner_timeout} seconds (DEFAULT: 1200s)
     ...    If ${expect_autoscaling} is set to ${True} also expects a "TriggeredScaleUp" message in the
     ...    spawn modal.
     [Arguments]  ${spawner_timeout}=600 seconds  ${same_tab}=${True}  ${expect_autoscaling}=${False}

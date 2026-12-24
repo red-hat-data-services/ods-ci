@@ -512,10 +512,17 @@ Get RHODS Documentation Links From Dashboard
     RETURN  @{links}
 
 Check External Links Status
-    [Documentation]      It iterates through the links and cheks their HTTP status code
+    [Documentation]      It iterates through the links and cheks their HTTP status code.
+    ...                  docs.redhat.com links are only probed for reachability: its WAF
+    ...                  answers 403 to non-browser clients (e.g. Jenkins agents), which is
+    ...                  an environment artifact, not a dashboard defect (#3267).
     [Arguments]     ${links}
     FOR  ${idx}  ${href}  IN ENUMERATE  @{links}  start=1
-        ${status}=  Check HTTP Status Code   link_to_check=${href}
+        IF    ${href}.startswith('https://docs.redhat.com')
+            ${status}=    Check Docs Link Reachable    ${href}
+        ELSE
+            ${status}=  Check HTTP Status Code   link_to_check=${href}
+        END
         Log    ${idx}. ${href} gets status code ${status}
     END
 

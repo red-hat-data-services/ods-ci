@@ -338,21 +338,21 @@ Log Workbench Start Diagnostics
     [Arguments]    ${workbench_title}    ${namespace}
     ${rc}    ${cr_name}=    Get Openshift Notebook CR From Workbench
     ...    workbench_title=${workbench_title}    namespace=${namespace}
-    Log    console=yes    msg=Workbench start diagnostics for '${workbench_title}' in ${namespace} (CR: ${cr_name}, lookup rc=${rc})
+    Log    Workbench start diagnostics for '${workbench_title}' in ${namespace} (CR: ${cr_name}, lookup rc=${rc})    console=yes
     IF    '${cr_name}' == ''
         RETURN
     END
     ${pod}=    Run Process
     ...    oc get pod ${cr_name}-0 -n ${namespace} -o jsonpath\='{.status.phase} ready={.status.containerStatuses[*].ready} restarts={.status.containerStatuses[*].restartCount}'
     ...    shell=yes    timeout=30s
-    Log    console=yes    msg=Pod phase/ready/restarts: ${pod.stdout}
+    Log    Pod phase/ready/restarts: ${pod.stdout}    console=yes
     ${cr}=    Run Process
     ...    oc get notebook ${cr_name} -n ${namespace} -o jsonpath\='{.status.conditions}'
     ...    shell=yes    timeout=30s
-    Log    console=yes    msg=Notebook CR conditions: ${cr.stdout}
+    Log    Notebook CR conditions: ${cr.stdout}    console=yes
     ${routes}=    Run Process    oc get route -n ${namespace} -o wide    shell=yes    timeout=30s
-    Log    console=yes    msg=Routes in namespace:
-    Log    console=yes    msg=${routes.stdout}
+    Log    Routes in namespace:    console=yes
+    Log    ${routes.stdout}    console=yes
 
 Workbench Pod Terminal Failure Reason
     [Documentation]    Returns the waiting reason of the workbench pod when it is terminal

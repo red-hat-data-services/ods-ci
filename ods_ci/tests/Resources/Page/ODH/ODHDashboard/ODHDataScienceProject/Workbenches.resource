@@ -333,7 +333,7 @@ Workbench Pod Terminal Failure Reason
     [Arguments]    ${workbench_title}    ${namespace}
     ${rc}    ${cr_name}=    Get Openshift Notebook CR From Workbench
     ...    workbench_title=${workbench_title}    namespace=${namespace}
-    IF    ${rc} != 0 or ''${cr_name}'' == ''
+    IF    ${rc} != 0 or '${cr_name}' == ''
         RETURN    NONE
     END
     ${result}=    Run Process

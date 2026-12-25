@@ -374,7 +374,8 @@ Start Workbench
     ${namespace}=    Set Variable    ${EMPTY}
     IF    "${project_title}" != "${NONE}"
         ${namespace}=    Get Openshift Namespace From Data Science Project    project_title=${project_title}
-    END    ${is_stopped}=      Run Keyword And Return Status   Workbench Status Should Be
+    END
+    ${is_stopped}=      Run Keyword And Return Status   Workbench Status Should Be
     ...    workbench_title=${workbench_title}   status=${WORKBENCH_STATUS_STOPPED}
     IF    ${is_stopped} == ${TRUE}
         Click Button    xpath=//div[@data-testid="table-row-title"]//*[text()="${workbench_title}"]/ancestor::tr//button[@data-testid="notebook-start-action"]

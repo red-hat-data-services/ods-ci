@@ -313,8 +313,7 @@ Wait Until Workbench Is Started
         ...    workbench_title=${workbench_title}    status=${WORKBENCH_STATUS_RUNNING}
         RETURN
     END
-    WHILE    True    limit=${timeout}
-    ...    on_limit_message=Timed out after ${timeout} waiting for workbench $$${workbench_title}$$$ to become Ready (no terminal pod failure detected)
+    WHILE    True    limit=${timeout}    on_limit=pass
         ${ready}=    Run Keyword And Return Status    Page Should Contain Element
         ...    ${WORKBENCH_SECTION_XP}//td[@data-label="Name"]//*[."${workbench_title}"]/../../../td[@data-label="Status"]//span[text()="${WORKBENCH_STATUS_RUNNING}"]
         IF    ${ready}    BREAK
@@ -324,6 +323,36 @@ Wait Until Workbench Is Started
         END
         Sleep    10s
     END
+    ${now_ready}=    Run Keyword And Return Status    Page Should Contain Element
+    ...    ${WORKBENCH_SECTION_XP}//td[@data-label="Name"]//*[".${workbench_title}"]/../../../td[@data-label="Status"]//span[text()="${WORKBENCH_STATUS_RUNNING}"]
+    IF    not ${now_ready}
+        Log Workbench Start Diagnostics    ${workbench_title}    ${namespace}
+        Fail    msg=Timed out after ${timeout} waiting for workbench '${workbench_title}' to become Ready (diagnostics logged; no terminal pod failure detected)
+    END
+
+Log Workbench Start Diagnostics
+    [Documentation]    Captures why a workbench never reached Ready: pod phase/ready/restarts,
+    ...                the Notebook CR conditions, and the namespace routes. Logged when the
+    ...                Ready wait times out so the robot output carries the post-mortem
+    ...                without cluster access (ods-ci #3275 follow-up).
+    [Arguments]    ${workbench_title}    ${namespace}
+    ${rc}    ${cr_name}=    Get Openshift Notebook CR From Workbench
+    ...    workbench_title=${workbench_title}    namespace=${namespace}
+    Log    console=yes    msg=Workbench start diagnostics for '${workbench_title}' in ${namespace} (CR: ${cr_name}, lookup rc=${rc})
+    IF    '${cr_name}' == ''
+        RETURN
+    END
+    ${pod}=    Run Process
+    ...    oc get pod ${cr_name}-0 -n ${namespace} -o jsonpath\='{.status.phase} ready={.status.containerStatuses[*].ready} restarts={.status.containerStatuses[*].restartCount}'
+    ...    shell=yes    timeout=30s
+    Log    console=yes    msg=Pod phase/ready/restarts: ${pod.stdout}
+    ${cr}=    Run Process
+    ...    oc get notebook ${cr_name} -n ${namespace} -o jsonpath\='{.status.conditions}'
+    ...    shell=yes    timeout=30s
+    Log    console=yes    msg=Notebook CR conditions: ${cr.stdout}
+    ${routes}=    Run Process    oc get route -n ${namespace} -o wide    shell=yes    timeout=30s
+    Log    console=yes    msg=Routes in namespace:
+    Log    console=yes    msg=${routes.stdout}
 
 Workbench Pod Terminal Failure Reason
     [Documentation]    Returns the waiting reason of the workbench pod when it is terminal

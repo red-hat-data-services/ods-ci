@@ -343,7 +343,7 @@ Log Workbench Start Diagnostics
         RETURN
     END
     ${pod}=    Run Process
-    ...    oc get pod ${cr_name}-0 -n ${namespace} -o jsonpath\='{.status.phase} ready={.status.containerStatuses[*].ready} restarts={.status.containerStatuses[*].restartCount}'
+    ...    oc get pod ${cr_name}-0 -n ${namespace} -o jsonpath\='{.status.phase} ready\={.status.containerStatuses[*].ready} restarts\={.status.containerStatuses[*].restartCount}'
     ...    shell=yes    timeout=30s
     Log    Pod phase/ready/restarts: ${pod.stdout}    console=yes
     ${cr}=    Run Process

@@ -288,22 +288,94 @@ Workbench Status Should Be
     [Arguments]     ${workbench_title}      ${status}    ${timeout}=10
     Run keyword And Continue On Failure
     ...    Wait Until Page Contains Element
-    ...    ${WORKBENCH_SECTION_XP}//td[@data-label="Name"]//*[.="${workbench_title}"]/../../../td[@data-label="Status"]//span[text()="${status}"]
+    ...    ${WORKBENCH_SECTION_XP}//td[@data-label="Name"]//*[.="${workbench_title}"]/ancestor::tr[1]//td[@data-label="Status"]//span[text()="${status}"]
     ...    timeout=${timeout}
 
 Status Error Icon Should Appear
     [Documentation]    Checks if the error icon appears on the given workbench
     [Arguments]     ${workbench_title}
     Page Should Contain Element
-    ...        ${WORKBENCH_SECTION_XP}//tr[td[@data-label="Name"]/*[div[text()="${workbench_title}"]]]/td[@data-label="Status"]//p//${ERROR_ICON_XP}    # robocop: disable
-    Mouse Over    ${WORKBENCH_SECTION_XP}//tr[td[@data-label="Name"]/*[div[text()="${workbench_title}"]]]/td[@data-label="Status"]//p//${ERROR_ICON_XP}    # robocop: disable
+    ...        ${WORKBENCH_SECTION_XP}//*[.="${workbench_title}"]/ancestor::tr[1]//td[@data-label="Status"]//p//${ERROR_ICON_XP}    # robocop: disable
+    Mouse Over    ${WORKBENCH_SECTION_XP}//*[.="${workbench_title}"]/ancestor::tr[1]//td[@data-label="Status"]//p//${ERROR_ICON_XP}    # robocop: disable
     Wait Until Page Contains    Insufficient resources to start
 
 Wait Until Workbench Is Started
-    [Documentation]    Waits until workbench status is "RUNNING" in the DS Project details page
-    [Arguments]     ${workbench_title}      ${timeout}=40s
-    Wait Until Keyword Succeeds    ${timeout}    5s      Workbench Status Should Be
-    ...    workbench_title=${workbench_title}   status=${WORKBENCH_STATUS_RUNNING}
+    [Documentation]    Waits until workbench status is "Ready" in the DS Project details page.
+    ...                When ${namespace} is provided, races the Ready check against a terminal pod
+    ...                failure (ImagePullBackOff / CrashLoopBackOff) so the test fails fast with
+    ...                the pod reason instead of waiting out the whole budget: a pod stuck on an
+    ...                unpullable image never becomes Ready and must not consume the full timeout
+    ...                (ods-ci #3282/#3283). ErrImagePull is deliberately not terminal: the first
+    ...                pull failure may be transient and recover within kubelet backoff.
+    [Arguments]     ${workbench_title}      ${timeout}=40s    ${namespace}=${EMPTY}
+    IF    "${namespace}" == "${EMPTY}"
+        Wait Until Keyword Succeeds    ${timeout}    5s    Workbench Status Should Be
+        ...    workbench_title=${workbench_title}    status=${WORKBENCH_STATUS_RUNNING}
+        RETURN
+    END
+    WHILE    True    limit=${timeout}    on_limit=pass
+        ${ready}=    Run Keyword And Return Status    Page Should Contain Element
+        ...    ${WORKBENCH_SECTION_XP}//td[@data-label="Name"]//*[.="${workbench_title}"]/ancestor::tr[1]//td[@data-label="Status"]//span[text()="${WORKBENCH_STATUS_RUNNING}"]
+        IF    ${ready}    BREAK
+        ${reason}=    Workbench Pod Terminal Failure Reason    ${workbench_title}    ${namespace}
+        IF    '${reason}' != 'NONE'
+            Fail    msg=Workbench ''${workbench_title}'' failed to start: pod terminal failure (${reason}); see ods-ci #3282/#3283 for the known image-access defects
+        END
+        Sleep    10s
+    END
+    ${now_ready}=    Run Keyword And Return Status    Page Should Contain Element
+    ...    ${WORKBENCH_SECTION_XP}//td[@data-label="Name"]//*[.="${workbench_title}"]/ancestor::tr[1]//td[@data-label="Status"]//span[text()="${WORKBENCH_STATUS_RUNNING}"]
+    IF    not ${now_ready}
+        Log Workbench Start Diagnostics    ${workbench_title}    ${namespace}
+        Fail    msg=Timed out after ${timeout} waiting for workbench '${workbench_title}' to become Ready (diagnostics logged; no terminal pod failure detected)
+    END
+
+Log Workbench Start Diagnostics
+    [Documentation]    Captures why a workbench never reached Ready: pod phase/ready/restarts,
+    ...                the Notebook CR conditions, and the namespace routes. Logged when the
+    ...                Ready wait times out so the robot output carries the post-mortem
+    ...                without cluster access (ods-ci #3275 follow-up).
+    [Arguments]    ${workbench_title}    ${namespace}
+    ${rc}    ${cr_name}=    Get Openshift Notebook CR From Workbench
+    ...    workbench_title=${workbench_title}    namespace=${namespace}
+    Log    Workbench start diagnostics for '${workbench_title}' in ${namespace} (CR: ${cr_name}, lookup rc=${rc})    console=yes
+    IF    '${cr_name}' == ''
+        RETURN
+    END
+    ${pod}=    Run Process
+    ...    oc get pod ${cr_name}-0 -n ${namespace} -o jsonpath\='{.status.phase} ready\={.status.containerStatuses[*].ready} restarts\={.status.containerStatuses[*].restartCount}'
+    ...    shell=yes    timeout=30s
+    Log    Pod phase/ready/restarts: ${pod.stdout}    console=yes
+    ${cr}=    Run Process
+    ...    oc get notebook ${cr_name} -n ${namespace} -o jsonpath\='{.status.conditions}'
+    ...    shell=yes    timeout=30s
+    Log    Notebook CR conditions: ${cr.stdout}    console=yes
+    ${routes}=    Run Process    oc get route -n ${namespace} -o wide    shell=yes    timeout=30s
+    Log    Routes in namespace:    console=yes
+    Log    ${routes.stdout}    console=yes
+
+Workbench Pod Terminal Failure Reason
+    [Documentation]    Returns the waiting reason of the workbench pod when it is terminal
+    ...                (ImagePullBackOff or CrashLoopBackOff), else NONE. The Notebook CR may
+    ...                not exist yet in the first seconds after start - that is a normal
+    ...                Starting state, not a failure.
+    [Arguments]    ${workbench_title}    ${namespace}
+    ${rc}    ${cr_name}=    Get Openshift Notebook CR From Workbench
+    ...    workbench_title=${workbench_title}    namespace=${namespace}
+    IF    ${rc} != 0 or '${cr_name}' == ''
+        RETURN    NONE
+    END
+    ${result}=    Run Process
+    ...    oc get pod ${cr_name}-0 -n ${namespace} -o jsonpath\='{.status.containerStatuses[*].state.waiting.reason}'
+    ...    shell=yes    timeout=30s
+    IF    ${result.rc} != 0
+        RETURN    NONE
+    END
+    ${reasons}=    Set Variable    ${result.stdout}
+    IF    'ImagePullBackOff' in """${reasons}""" or 'CrashLoopBackOff' in """${reasons}"""
+        RETURN    ${reasons}
+    END
+    RETURN    NONE
 
 Wait Until Workbench Is Stopped
     [Documentation]    Waits until workbench status is "STOPPED" in the DS Project details page
@@ -324,8 +396,14 @@ Wait Until Workbench Is Failed
     ...    workbench_title=${workbench_title}   status=${WORKBENCH_STATUS_FAILED}
 
 Start Workbench
-    [Documentation]    Starts a workbench from the DS Project details page
-    [Arguments]     ${workbench_title}      ${timeout}=60s
+    [Documentation]    Starts a workbench from the DS Project details page.
+    ...                When ${project_title} is given, the Ready wait races a terminal
+    ...                pod failure and fails fast instead of waiting out the budget.
+    [Arguments]     ${workbench_title}      ${timeout}=60s    ${project_title}=${NONE}
+    ${namespace}=    Set Variable    ${EMPTY}
+    IF    "${project_title}" != "${NONE}"
+        ${namespace}=    Get Openshift Namespace From Data Science Project    project_title=${project_title}
+    END
     ${is_stopped}=      Run Keyword And Return Status   Workbench Status Should Be
     ...    workbench_title=${workbench_title}   status=${WORKBENCH_STATUS_STOPPED}
     IF    ${is_stopped} == ${TRUE}
@@ -333,7 +411,7 @@ Start Workbench
     ELSE
         Log     msg=Cannot start ${workbench_title} workbench because it is not stopped.
     END
-    Wait Until Workbench Is Started     workbench_title=${workbench_title}   timeout=${timeout}
+    Wait Until Workbench Is Started     workbench_title=${workbench_title}   timeout=${timeout}    namespace=${namespace}
 
 Access To Workbench
     [Documentation]    Gets access to a workbench from DS Project details page after it got launched

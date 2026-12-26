@@ -64,22 +64,30 @@ Install MariaDB Operator For Drift Tests
         Log To Console    MariaDB CRD already present; skipping mariadb-operator installation
         RETURN
     END
-    ${subscription_json}=    Set Variable    {"apiVersion":"operators.coreos.com/v1alpha1","kind":"Subscription","metadata":{"name":"mariadb-operator","namespace":"openshift-operators"},"spec":{"channel":"alpha","name":"mariadb-operator","source":"community-operators","sourceNamespace":"openshift-marketplace","startingCSV":"mariadb-operator.v0.37.1","installPlanApproval":"Automatic"}}
+    ${rc}    ${channel}=    Run And Return Rc And Output    oc get packagemanifest mariadb-operator -o jsonpath='{.status.defaultChannel}'
+    Should Be Equal As Integers    ${rc}    0    msg=mariadb-operator package manifest not found in any catalog (is the community-operators catalog source available on this cluster?): ${channel}
+    ${rc}    ${catalog}=    Run And Return Rc And Output    oc get packagemanifest mariadb-operator -o jsonpath='{.status.catalogSource}'
+    Should Be Equal As Integers    ${rc}    0    msg=Failed to read the mariadb-operator package catalog source: ${catalog}
+    Log To Console    Installing mariadb-operator from ${catalog}, channel ${channel}
+    ${subscription_json}=    Set Variable    {"apiVersion":"operators.coreos.com/v1alpha1","kind":"Subscription","metadata":{"name":"mariadb-operator","namespace":"openshift-operators"},"spec":{"channel":"${channel}","name":"mariadb-operator","source":"${catalog}","sourceNamespace":"openshift-marketplace","installPlanApproval":"Automatic"}}
     Create File    ${TRUSTYAI-TESTS_DIR}/mariadb-subscription.json    ${subscription_json}
     ${rc}    ${output}=    Run And Return Rc And Output    oc apply -f ${TRUSTYAI-TESTS_DIR}/mariadb-subscription.json
     Should Be Equal As Integers    ${rc}    0    msg=Failed to create the mariadb-operator Subscription: ${output}
-    Wait Until Keyword Succeeds    20 times    30s    Mariadb CSV Phase Should Be    Succeeded
+    Wait Until Keyword Succeeds    20 times    30s    Mariadb Subscription Should Have Installed CSV
     ${rc}    ${output}=    Run And Return Rc And Output    oc apply -f ${TRUSTYAI-TESTS_DIR}/trustyai_tests/manifests/mariadb-operator.yaml -n openshift-operators
     Should Be Equal As Integers    ${rc}    0    msg=Failed to create the MariadbOperator CR: ${output}
     Wait Until Keyword Succeeds    20 times    30s    Mariadb Operator Should Be Deployed
     Log To Console    mariadb-operator installed and Deployed
 
-Mariadb CSV Phase Should Be
-    [Documentation]    Reads the mariadb-operator CSV phase and asserts it matches the expected one.
-    [Arguments]    ${expected_phase}
-    ${rc}    ${output}=    Run And Return Rc And Output    oc get csv mariadb-operator.v0.37.1 -n openshift-operators -o jsonpath='{.status.phase}'
-    Should Be Equal As Integers    ${rc}    0    msg=Failed to read the mariadb-operator CSV: ${output}
-    Should Be Equal    ${output}    ${expected_phase}    msg=mariadb-operator CSV phase is '${output}', expected '${expected_phase}'
+Mariadb Subscription Should Have Installed CSV
+    [Documentation]    Asserts the mariadb-operator Subscription resolved an installedCSV, without
+    ...                hardcoding the CSV name; dumps the Subscription conditions on failure.
+    ${rc}    ${output}=    Run And Return Rc And Output    oc get subscription mariadb-operator -n openshift-operators -o jsonpath='{.status.installedCSV}'
+    Should Be Equal As Integers    ${rc}    0    msg=Failed to read the mariadb-operator Subscription: ${output}
+    IF    '${output}' == ''
+        ${rc2}    ${conditions}=    Run And Return Rc And Output    oc get subscription mariadb-operator -n openshift-operators -o jsonpath='{.status.conditions}'
+        Fail    msg=mariadb-operator Subscription has not resolved an installedCSV (waited up to 10 minutes). Subscription conditions: ${conditions}
+    END
 
 Mariadb Operator Should Be Deployed
     [Documentation]    Reads the MariadbOperator CR Deployed condition and asserts it is True.

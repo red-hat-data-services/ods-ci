@@ -300,8 +300,8 @@ Status Error Icon Should Appear
     [Documentation]    Checks if the error icon appears on the given workbench
     [Arguments]     ${workbench_title}
     Page Should Contain Element
-    ...        ${WORKBENCH_SECTION_XP}//*[."${workbench_title}"]/ancestor::tr[1]//td[@data-label="Status"]//p//${ERROR_ICON_XP}    # robocop: disable
-    Mouse Over    ${WORKBENCH_SECTION_XP}//*[."${workbench_title}"]/ancestor::tr[1]//td[@data-label="Status"]//p//${ERROR_ICON_XP}    # robocop: disable
+    ...        ${WORKBENCH_SECTION_XP}//*[.="${workbench_title}"]/ancestor::tr[1]//td[@data-label="Status"]//p//${ERROR_ICON_XP}    # robocop: disable
+    Mouse Over    ${WORKBENCH_SECTION_XP}//*[.="${workbench_title}"]/ancestor::tr[1]//td[@data-label="Status"]//p//${ERROR_ICON_XP}    # robocop: disable
     Wait Until Page Contains    Insufficient resources to start
 
 Wait Until Workbench Is Started

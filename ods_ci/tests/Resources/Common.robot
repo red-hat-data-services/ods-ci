@@ -243,6 +243,7 @@ Check HTTP Status Code
         ...    timeout=${timeout}  verify=${verify_ssl}    allow_redirects=${allow_redirects}
         Run Keyword And Continue On Failure    Status Should Be    ${expected}    ${response}
     END
+    RETURN    ${response.status_code}
 
 Check Docs Link Reachable
     [Documentation]    GET a docs.redhat.com URL without asserting HTTP 200: the site
@@ -253,7 +254,6 @@ Check Docs Link Reachable
     ${response}=    RequestsLibrary.GET    ${href}    expected_status=any
     ...    timeout=20    verify=${True}    allow_redirects=${True}
     RETURN    ${response.status_code}
-    RETURN  ${response.status_code}
 
 URLs HTTP Status Code Should Be Equal To
     [Documentation]    Given a list of link web elements, extracts the URLs and

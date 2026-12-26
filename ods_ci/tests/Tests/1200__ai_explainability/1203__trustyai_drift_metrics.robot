@@ -50,6 +50,42 @@ Drift Setup
     IF    ${result.rc} != 0
         FAIL    Unable to setup Python virtual environment
     END
+    Install MariaDB Operator For Drift Tests
+
+Install MariaDB Operator For Drift Tests
+    [Documentation]    Installs the mariadb-operator OLM subscription and the MariadbOperator CR that
+    ...                the drift DB tests require. Upstream trustyai-tests does this in
+    ...                setup/setup_cluster.py, but the ods-ci drift flow only cloned the repo and never
+    ...                ran that setup, so every DB-flavored drift test errored with "Couldn't find
+    ...                MariaDB in k8s.mariadb.com api group" (rhoai-test-flow #18798/#18816/#18819/#18820).
+    ...                Idempotent: skips when the MariaDB CRD is already served.
+    ${rc}    ${output}=    Run And Return Rc And Output    oc get crd mariadbs.mariadb.mmontes.io
+    IF    ${rc} == 0
+        Log To Console    MariaDB CRD already present; skipping mariadb-operator installation
+        RETURN
+    END
+    ${subscription_yaml}=    Set Variable    apiVersion: operators.coreos.com/v1alpha1\nkind: Subscription\nmetadata:\n  name: mariadb-operator\n  namespace: openshift-operators\nspec:\n  channel: alpha\n  name: mariadb-operator\n  source: community-operators\n  sourceNamespace: openshift-marketplace\n  startingCSV: mariadb-operator.v0.37.1\n  installPlanApproval: Automatic\n
+    Create File    ${TRUSTYAI-TESTS_DIR}/mariadb-subscription.yaml    ${subscription_yaml}
+    ${rc}    ${output}=    Run And Return Rc And Output    oc apply -f ${TRUSTYAI-TESTS_DIR}/mariadb-subscription.yaml
+    Should Be Equal As Integers    ${rc}    0    msg=Failed to create the mariadb-operator Subscription: ${output}
+    Wait Until Keyword Succeeds    20 times    30s    Mariadb CSV Phase Should Be    Succeeded
+    ${rc}    ${output}=    Run And Return Rc And Output    oc apply -f ${TRUSTYAI-TESTS_DIR}/trustyai_tests/manifests/mariadb-operator.yaml -n openshift-operators
+    Should Be Equal As Integers    ${rc}    0    msg=Failed to create the MariadbOperator CR: ${output}
+    Wait Until Keyword Succeeds    20 times    30s    Mariadb Operator Should Be Deployed
+    Log To Console    mariadb-operator installed and Deployed
+
+Mariadb CSV Phase Should Be
+    [Documentation]    Reads the mariadb-operator CSV phase and asserts it matches the expected one.
+    [Arguments]    ${expected_phase}
+    ${rc}    ${output}=    Run And Return Rc And Output    oc get csv mariadb-operator.v0.37.1 -n openshift-operators -o jsonpath='{.status.phase}'
+    Should Be Equal As Integers    ${rc}    0    msg=Failed to read the mariadb-operator CSV: ${output}
+    Should Be Equal    ${output}    ${expected_phase}    msg=mariadb-operator CSV phase is '${output}', expected '${expected_phase}'
+
+Mariadb Operator Should Be Deployed
+    [Documentation]    Reads the MariadbOperator CR Deployed condition and asserts it is True.
+    ${rc}    ${output}=    Run And Return Rc And Output    oc get mariadboperator mariadb-operator -n openshift-operators -o jsonpath='{.status.conditions[?(@.type=="Deployed")].status}'
+    Should Be Equal As Integers    ${rc}    0    msg=Failed to read the MariadbOperator CR status: ${output}
+    Should Be Equal    ${output}    True    msg=MariadbOperator Deployed condition is '${output}', expected 'True'
 
 Cleanup TrustyAI-Tests Setup
     [Documentation]   cleanup trustyai-tests repository cloned

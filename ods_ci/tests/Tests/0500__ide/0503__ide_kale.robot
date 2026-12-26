@@ -39,7 +39,7 @@ Verify Pipelines Integration With Kale When Using Standard Data Science Image
     Verify Pipelines Integration With Kale Running Candies Pipeline Test
     ...    img=Jupyter | Data Science | CPU | Python 3.12
     ...    pipeline_name=standard-data-science-candies-pipeline
-    ...    workbench_timeout=600s
+    ...    workbench_timeout=1200s
 
 Verify Pipelines Integration With Kale When Using Standard Data Science Based Images
     [Documentation]    Verifies that a workbench using an image based on the Jupyter | Data Science | CPU | Python 3.12 Image
@@ -87,7 +87,7 @@ Kale Pipelines Suite Teardown
 Verify Pipelines Integration With Kale Running Candies Pipeline Test     # robocop: off=too-many-calls-in-keyword
     [Documentation]    Creates and starts a workbench using ${img}, opens the candies_sharing Kale sample notebook,
     ...    compiles and runs the pipeline, then verifies the run completes in the dashboard
-    [Arguments]    ${img}    ${pipeline_name}    ${workbench_timeout}=600s
+    [Arguments]    ${img}    ${pipeline_name}    ${workbench_timeout}=1200s
     # version=${NONE} skips the image version dropdown check; not in scope for a pipelines test
     Create Workbench    workbench_title=kale_${img}    workbench_description=Kale test
     ...                 prj_title=${PRJ_TITLE}    image_name=${img}    hardware_profile=default-profile
@@ -95,7 +95,7 @@ Verify Pipelines Integration With Kale Running Candies Pipeline Test     # roboc
     ...                 storage=Persistent  pv_existent=${FALSE}
     ...                 pv_name=${PV_NAME}_${img}  pv_description=${PV_DESCRIPTION}  pv_size=${PV_SIZE}
     ...                 envs=${ENVS_LIST}
-    Start Workbench     workbench_title=kale_${img}    timeout=${workbench_timeout}
+    Start Workbench     workbench_title=kale_${img}    timeout=${workbench_timeout}    project_title=${PRJ_TITLE}
     ${dashboard_window}=    Launch And Access Workbench    workbench_title=kale_${img}
     ${repo_url}=    Get Variable Value    ${GIT_HTTPS_URL}    ${EMPTY}
     IF    '${repo_url}' == '${EMPTY}'

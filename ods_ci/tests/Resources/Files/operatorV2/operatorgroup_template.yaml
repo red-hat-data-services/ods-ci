@@ -3,3 +3,11 @@ kind: OperatorGroup
 metadata:
     name: rhoai-operator-dev
     namespace: <OPERATOR_NAMESPACE>
+    annotations:
+        # OLM defaults the bundle-unpack Job to activeDeadlineSeconds=600, which large FBC
+        # bundles exceed on fresh/cold clusters (see ods-ci #3284, RHAI-139015). The annotations
+        # below match the odh-konflux-central install tooling
+        # (ensure_operatorgroup_bundle_unpack_annotations), which notes unpack can take 30m+
+        # on HyperShift. Precedent for the retry-interval fix: RHAI-139247.
+        operatorframework.io/bundle-unpack-timeout: "30m"
+        operatorframework.io/bundle-unpack-min-retry-interval: "5m"

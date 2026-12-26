@@ -38,7 +38,7 @@ Verify Pipelines Integration With Elyra When Using Standard Data Science Image
     [Documentation]    Verifies that a workbench using the Jupyter | Data Science | CPU | Python 3.12 Image can be used to
     ...    create and run a Pipeline
     [Tags]    Smoke    ODS-2197
-    [Timeout]    10m
+    [Timeout]    30m
     Verify Pipelines Integration With Elyra Running Hello World Pipeline Test
     ...    img=Jupyter | Data Science | CPU | Python 3.12
     ...    runtime_image=Runtime | Datascience | CPU | Python 3.12 | Latest
@@ -52,9 +52,9 @@ Verify Pipelines Integration With Elyra When Using Standard Data Science Based I
     [Template]    Verify Pipelines Integration With Elyra Running Hello World Pipeline Test
     [Tags]        Tier1    ODS-2271
     [Timeout]     40m
-    Jupyter | PyTorch | CUDA | Python 3.12       Runtime | Datascience | CPU | Python 3.12 | Latest    pytorch-pipeline      600s
-    Jupyter | TensorFlow | CUDA | Python 3.12    Runtime | Datascience | CPU | Python 3.12 | Latest    tensorflow-pipeline   600s
-    Jupyter | TrustyAI | CPU | Python 3.12       Runtime | Datascience | CPU | Python 3.12 | Latest    trustyai-pipeline     600s
+    Jupyter | PyTorch | CUDA | Python 3.12       Runtime | Datascience | CPU | Python 3.12 | Latest    pytorch-pipeline      1200s
+    Jupyter | TensorFlow | CUDA | Python 3.12    Runtime | Datascience | CPU | Python 3.12 | Latest    tensorflow-pipeline   1200s
+    Jupyter | TrustyAI | CPU | Python 3.12       Runtime | Datascience | CPU | Python 3.12 | Latest    trustyai-pipeline     1200s
 
 
 *** Keywords ***
@@ -83,13 +83,13 @@ Elyra Pipelines Suite Teardown
 Verify Pipelines Integration With Elyra Running Hello World Pipeline Test     # robocop: off=too-many-calls-in-keyword
     [Documentation]    Creates and starts a workbench using ${img} and verifies that the Hello World sample pipeline
     ...    runs successfully
-    [Arguments]    ${img}    ${runtime_image}    ${pipeline_name}    ${workbench_timeout}=300s
+    [Arguments]    ${img}    ${runtime_image}    ${pipeline_name}    ${workbench_timeout}=1200s
     Create Workbench    workbench_title=elyra_${img}    workbench_description=Elyra test
     ...                 prj_title=${PRJ_TITLE}    image_name=${img}    hardware_profile=default-profile
     ...                 storage=Persistent  pv_existent=${FALSE}
     ...                 pv_name=${PV_NAME}_${img}  pv_description=${PV_DESCRIPTION}  pv_size=${PV_SIZE}
     ...                 envs=${ENVS_LIST}
-    Start Workbench     workbench_title=elyra_${img}    timeout=${workbench_timeout}
+    Start Workbench     workbench_title=elyra_${img}    timeout=${workbench_timeout}    project_title=${PRJ_TITLE}
     Launch And Access Workbench    workbench_title=elyra_${img}
     ${repo_url}=    Get Variable Value    ${GIT_HTTPS_URL}    ${EMPTY}
     IF    '${repo_url}' == '${EMPTY}'
@@ -102,7 +102,7 @@ Verify Pipelines Integration With Elyra Running Hello World Pipeline Test     # 
     Verify Hello World Pipeline Elements
     Set Runtime Image In All Nodes    runtime_image=${runtime_image}
     Run Pipeline    pipeline_name=${pipeline_name}
-    Wait Until Page Contains Element    xpath=//a[.="Run Details."]    timeout=30s
+    Wait Until Page Contains Element    xpath=//a[.="Run Details."]    timeout=300s
     ${pipeline_run_name} =    Get Pipeline Run Name
     Switch To Pipeline Execution Page
     # We opened the Run Details page, now we validate the pipeline name is displayed

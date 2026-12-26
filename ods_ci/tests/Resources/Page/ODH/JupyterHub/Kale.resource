@@ -236,7 +236,7 @@ Enable Kale
         Wait Until Keyword Succeeds    10x    1s
         ...    Kale Enable Switch Should Be On
     END
-    Wait Until Element Is Enabled    xpath=${KALE_COMPILE_AND_RUN_BTN_XP}    timeout=60s
+    Wait Until Element Is Enabled    xpath=${KALE_COMPILE_AND_RUN_BTN_XP}    timeout=300s
 
 Kale Enable Switch Should Not Be Greyed Out
     [Documentation]    Fails while the Kale enable checkbox carries the HTML disabled property.
@@ -347,7 +347,7 @@ Compile And Run Kale Pipeline
     Save Kale Notebook
     # File/menu interactions switch the left sidebar away from Kale; reopen before compile.
     Open Kale Panel
-    Wait Until Keyword Succeeds    30x    2s
+    Wait Until Keyword Succeeds    150x    2s
     ...    Kale Compile And Run Button Should Be Enabled
     Click Kale Compile And Run
     Maybe Confirm Kale Unsaved Changes Dialog

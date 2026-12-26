@@ -70,7 +70,7 @@ Delete Data Science Project
     ODHDashboard.Click Action From Actions Menu    item_title=${project_title}    item_type=project   action=Delete
     Handle Deletion Confirmation Modal    item_title=${project_title}    item_type=project
     ...                                   press_cancel=${press_cancel}
-    ...   additional_msg=It will destroy all workbenches, storages, data connections and other resources in ${project_title}    # robocop: disable
+    ...   additional_msg=It will destroy all workbenches, storages, connections and other resources in ${project_title}    # robocop: disable
     Wait Until Data Science Project Is Deleted    project_title=${project_title}
 
 Wait Until Data Science Project Is Deleted

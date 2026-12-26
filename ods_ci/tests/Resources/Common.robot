@@ -219,7 +219,7 @@ Check HTTP Status Code
         ...    timeout=${timeout}  verify=${verify_ssl}    allow_redirects=${allow_redirects}
         Run Keyword And Continue On Failure    Status Should Be    ${expected}    ${response}
     END
-    RETURN  ${response.status_code}
+    RETURN    ${response.status_code}
 
 URLs HTTP Status Code Should Be Equal To
     [Documentation]    Given a list of link web elements, extracts the URLs and

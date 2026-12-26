@@ -305,8 +305,12 @@ Status Error Icon Should Appear
     Wait Until Page Contains    Insufficient resources to start
 
 Wait Until Workbench Is Started
-    [Documentation]    Waits until workbench status is "RUNNING" in the DS Project details page
-    [Arguments]     ${workbench_title}      ${timeout}=40s
+    [Documentation]    Waits until workbench status is "RUNNING" in the DS Project details page.
+    ...                The budget must cover a cold-cluster image pull: a fresh node pulls the
+    ...                data-science workbench image for well over the previous 40s (observed >10min
+    ...                on rhoai-test-flow #18816), which made the wait flaky on any cluster that
+    ...                had not run a workbench before.
+    [Arguments]     ${workbench_title}      ${timeout}=1200s
     Wait Until Keyword Succeeds    ${timeout}    5s      Workbench Status Should Be
     ...    workbench_title=${workbench_title}   status=${WORKBENCH_STATUS_RUNNING}
 
@@ -330,7 +334,7 @@ Wait Until Workbench Is Failed
 
 Start Workbench
     [Documentation]    Starts a workbench from the DS Project details page
-    [Arguments]     ${workbench_title}      ${timeout}=60s
+    [Arguments]     ${workbench_title}      ${timeout}=1200s
     ${is_stopped}=      Run Keyword And Return Status   Workbench Status Should Be
     ...    workbench_title=${workbench_title}   status=${WORKBENCH_STATUS_STOPPED}
     IF    ${is_stopped} == ${TRUE}

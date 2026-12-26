@@ -64,9 +64,9 @@ Install MariaDB Operator For Drift Tests
         Log To Console    MariaDB CRD already present; skipping mariadb-operator installation
         RETURN
     END
-    ${subscription_yaml}=    Set Variable    apiVersion: operators.coreos.com/v1alpha1\nkind: Subscription\nmetadata:\n  name: mariadb-operator\n  namespace: openshift-operators\nspec:\n  channel: alpha\n  name: mariadb-operator\n  source: community-operators\n  sourceNamespace: openshift-marketplace\n  startingCSV: mariadb-operator.v0.37.1\n  installPlanApproval: Automatic\n
-    Create File    ${TRUSTYAI-TESTS_DIR}/mariadb-subscription.yaml    ${subscription_yaml}
-    ${rc}    ${output}=    Run And Return Rc And Output    oc apply -f ${TRUSTYAI-TESTS_DIR}/mariadb-subscription.yaml
+    ${subscription_json}=    Set Variable    {"apiVersion":"operators.coreos.com/v1alpha1","kind":"Subscription","metadata":{"name":"mariadb-operator","namespace":"openshift-operators"},"spec":{"channel":"alpha","name":"mariadb-operator","source":"community-operators","sourceNamespace":"openshift-marketplace","startingCSV":"mariadb-operator.v0.37.1","installPlanApproval":"Automatic"}}
+    Create File    ${TRUSTYAI-TESTS_DIR}/mariadb-subscription.json    ${subscription_json}
+    ${rc}    ${output}=    Run And Return Rc And Output    oc apply -f ${TRUSTYAI-TESTS_DIR}/mariadb-subscription.json
     Should Be Equal As Integers    ${rc}    0    msg=Failed to create the mariadb-operator Subscription: ${output}
     Wait Until Keyword Succeeds    20 times    30s    Mariadb CSV Phase Should Be    Succeeded
     ${rc}    ${output}=    Run And Return Rc And Output    oc apply -f ${TRUSTYAI-TESTS_DIR}/trustyai_tests/manifests/mariadb-operator.yaml -n openshift-operators

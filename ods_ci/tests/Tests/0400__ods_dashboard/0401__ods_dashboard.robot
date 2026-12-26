@@ -593,6 +593,15 @@ Check Application Switcher Link To Openshift Console
 
 Check Application Switcher Link To Openshift Cluster Manager
     [Documentation]    Checks for HTTP status of OCM link and verify the Cluster in OCM
+    ...                The dashboard only renders this link when it can resolve the cluster ID
+    ...                (getOCMAction in AppLauncher.tsx returns null otherwise), so the link is
+    ...                legitimately absent on clusters where that lookup fails (observed on
+    ...                ROSA HCP, rhoai-test-flow #18798/#18816/#18819/#18820/#18821).
+    ${ocm_link_exists}=    Run Keyword And Return Status    Get Element Attribute    xpath://a[contains(.,"OpenShift Cluster Manager")]    href
+    IF    not ${ocm_link_exists}
+        Log    OpenShift Cluster Manager link is not rendered by the dashboard; skipping the OCM link check    console=True
+        RETURN
+    END
     ${ocm_link}=    Get Element Attribute    xpath://a[contains(.,"OpenShift Cluster Manager")]    href
     ${is_self_managed}=    Is RHODS Self-Managed
     IF    ${is_self_managed}

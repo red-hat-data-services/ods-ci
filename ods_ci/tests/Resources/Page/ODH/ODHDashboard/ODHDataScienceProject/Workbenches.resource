@@ -293,20 +293,24 @@ Workbench Status Should Be
     [Arguments]     ${workbench_title}      ${status}    ${timeout}=10
     Run keyword And Continue On Failure
     ...    Wait Until Page Contains Element
-    ...    ${WORKBENCH_SECTION_XP}//td[@data-label="Name"]//*[.="${workbench_title}"]/../../../td[@data-label="Status"]//span[text()="${status}"]
+    ...    ${WORKBENCH_SECTION_XP}//td[@data-label="Name"]//*[.="${workbench_title}"]/ancestor::tr[1]//td[@data-label="Status"]//span[text()="${status}"]
     ...    timeout=${timeout}
 
 Status Error Icon Should Appear
     [Documentation]    Checks if the error icon appears on the given workbench
     [Arguments]     ${workbench_title}
     Page Should Contain Element
-    ...        ${WORKBENCH_SECTION_XP}//tr[td[@data-label="Name"]/*[div[text()="${workbench_title}"]]]/td[@data-label="Status"]//p//${ERROR_ICON_XP}    # robocop: disable
-    Mouse Over    ${WORKBENCH_SECTION_XP}//tr[td[@data-label="Name"]/*[div[text()="${workbench_title}"]]]/td[@data-label="Status"]//p//${ERROR_ICON_XP}    # robocop: disable
+    ...        ${WORKBENCH_SECTION_XP}//*[.="${workbench_title}"]/ancestor::tr[1]//td[@data-label="Status"]//p//${ERROR_ICON_XP}    # robocop: disable
+    Mouse Over    ${WORKBENCH_SECTION_XP}//*[.="${workbench_title}"]/ancestor::tr[1]//td[@data-label="Status"]//p//${ERROR_ICON_XP}    # robocop: disable
     Wait Until Page Contains    Insufficient resources to start
 
 Wait Until Workbench Is Started
-    [Documentation]    Waits until workbench status is "RUNNING" in the DS Project details page
-    [Arguments]     ${workbench_title}      ${timeout}=40s
+    [Documentation]    Waits until workbench status is "RUNNING" in the DS Project details page.
+    ...                The budget must cover a cold-cluster image pull: a fresh node pulls the
+    ...                data-science workbench image for well over the previous 40s (observed >10min
+    ...                on rhoai-test-flow #18816), which made the wait flaky on any cluster that
+    ...                had not run a workbench before.
+    [Arguments]     ${workbench_title}      ${timeout}=1200s
     Wait Until Keyword Succeeds    ${timeout}    5s      Workbench Status Should Be
     ...    workbench_title=${workbench_title}   status=${WORKBENCH_STATUS_RUNNING}
 
@@ -330,7 +334,7 @@ Wait Until Workbench Is Failed
 
 Start Workbench
     [Documentation]    Starts a workbench from the DS Project details page
-    [Arguments]     ${workbench_title}      ${timeout}=60s
+    [Arguments]     ${workbench_title}      ${timeout}=1200s
     ${is_stopped}=      Run Keyword And Return Status   Workbench Status Should Be
     ...    workbench_title=${workbench_title}   status=${WORKBENCH_STATUS_STOPPED}
     IF    ${is_stopped} == ${TRUE}

@@ -10,7 +10,7 @@ Test Tags          Dashboard
 ${PRJ_BASE_TITLE}=              ODS-CI DS Project
 ${PRJ_DESCRIPTION}=             ${PRJ_BASE_TITLE} is a test project for validating DS Project Sharing feature
 ${WORKBENCH_DESCRIPTION}=       a test workbench to check project sharing
-${NB_IMAGE}=                    Jupyter | Minimal | CPU | Python 3.11
+${NB_IMAGE}=                    Jupyter | Minimal | CPU | Python 3.12
 ${PV_NAME}=                     ods-ci-project-sharing
 ${PV_DESCRIPTION}=              it is a PV created to test DS Projects Sharing feature
 ${PV_SIZE}=                     1
@@ -199,17 +199,17 @@ Restore Permissions Of The Project
 Refresh Pages
     Switch To User    ${USER_A}
     Open Data Science Projects Home Page
-    Reload RHODS Dashboard Page    expected_page=Data Science Projects
+    Reload RHODS Dashboard Page    expected_page=${DS_PROJECT_TITLE}
     ...    wait_for_cards=${FALSE}
     Switch To User    ${USER_B}
     Open Data Science Projects Home Page
-    Reload RHODS Dashboard Page    expected_page=Data Science Projects
+    Reload RHODS Dashboard Page    expected_page=${DS_PROJECT_TITLE}
     ...    wait_for_cards=${FALSE}
     Wait Until Project Is Listed    project_title=${PRJ_USER_B_TITLE}
     Open Data Science Project Details Page    ${PRJ_USER_B_TITLE}
     Switch To User    ${USER_C}
     Open Data Science Projects Home Page
-    Reload RHODS Dashboard Page    expected_page=Data Science Projects
+    Reload RHODS Dashboard Page    expected_page=${DS_PROJECT_TITLE}
     ...    wait_for_cards=${FALSE}
 
 Reload Page If Project ${project_title} Is Not Listed
@@ -220,7 +220,7 @@ Reload Page If Project ${project_title} Is Not Listed
         ...    Project Should Be Listed    project_title=${project_title}
         IF    ${is_listed} == ${FALSE}
             Log    message=Project ${project_title} is not listed but expected: Reloading DS Project page to refresh project list!    level=WARN
-            Reload RHODS Dashboard Page    expected_page=Data Science Projects
+            Reload RHODS Dashboard Page    expected_page=${DS_PROJECT_TITLE}
             ...    wait_for_cards=${FALSE}
             Sleep   5s
         END
@@ -234,7 +234,7 @@ Reload Page If Project ${project_title} Is Listed
         ...    Project Should Be Listed    project_title=${project_title}
         IF    ${is_listed} == ${TRUE}
             Log    message=Project ${project_title} is still listed but NOT expected: Reloading DS Project page to refresh project list!    level=WARN
-            Reload RHODS Dashboard Page    expected_page=Data Science Projects
+            Reload RHODS Dashboard Page    expected_page=${DS_PROJECT_TITLE}
             ...    wait_for_cards=${FALSE}
             Sleep   5s
         END

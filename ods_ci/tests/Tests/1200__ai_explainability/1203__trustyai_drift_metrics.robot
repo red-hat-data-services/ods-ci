@@ -111,4 +111,7 @@ Run Drift Pytest Framework
     ${result} =    Run Process  source ${VIRTUAL_ENV_NAME}/bin/activate && cd ${TRUSTYAI-TESTS_DIR} && poetry install && poetry run pytest -v -s ./trustyai_tests/tests/${TESTS_FOLDER}/ && deactivate     # robocop: disable:line-too-long
     ...    shell=true     stderr=STDOUT     stdout=${LOG_OUTPUT_FILE}
     Log To Console    ${result.stdout}
-    IF    ${result.rc} != 0    FAIL    Tests failed due to ${result.stdout} failed
+    IF    ${result.rc} != 0
+        ${tail}=    Evaluate    chr(10).join($stdout.splitlines()[-40:])    $stdout=${result.stdout}
+        FAIL    Drift pytest failed with rc=${result.rc}. Last 40 output lines:\n${tail}
+    END

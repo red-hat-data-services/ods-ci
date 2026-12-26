@@ -295,8 +295,8 @@ Status Error Icon Should Appear
     [Documentation]    Checks if the error icon appears on the given workbench
     [Arguments]     ${workbench_title}
     Page Should Contain Element
-    ...        ${WORKBENCH_SECTION_XP}//*[."${workbench_title}"]/ancestor::tr[1]//td[@data-label="Status"]//p//${ERROR_ICON_XP}    # robocop: disable
-    Mouse Over    ${WORKBENCH_SECTION_XP}//*[."${workbench_title}"]/ancestor::tr[1]//td[@data-label="Status"]//p//${ERROR_ICON_XP}    # robocop: disable
+    ...        ${WORKBENCH_SECTION_XP}//*[.="${workbench_title}"]/ancestor::tr[1]//td[@data-label="Status"]//p//${ERROR_ICON_XP}    # robocop: disable
+    Mouse Over    ${WORKBENCH_SECTION_XP}//*[.="${workbench_title}"]/ancestor::tr[1]//td[@data-label="Status"]//p//${ERROR_ICON_XP}    # robocop: disable
     Wait Until Page Contains    Insufficient resources to start
 
 Wait Until Workbench Is Started
@@ -315,7 +315,7 @@ Wait Until Workbench Is Started
     END
     WHILE    True    limit=${timeout}    on_limit=pass
         ${ready}=    Run Keyword And Return Status    Page Should Contain Element
-        ...    ${WORKBENCH_SECTION_XP}//td[@data-label="Name"]//*[."${workbench_title}"]/ancestor::tr[1]//td[@data-label="Status"]//span[text()="${WORKBENCH_STATUS_RUNNING}"]
+        ...    ${WORKBENCH_SECTION_XP}//td[@data-label="Name"]//*[.="${workbench_title}"]/ancestor::tr[1]//td[@data-label="Status"]//span[text()="${WORKBENCH_STATUS_RUNNING}"]
         IF    ${ready}    BREAK
         ${reason}=    Workbench Pod Terminal Failure Reason    ${workbench_title}    ${namespace}
         IF    '${reason}' != 'NONE'
@@ -324,7 +324,7 @@ Wait Until Workbench Is Started
         Sleep    10s
     END
     ${now_ready}=    Run Keyword And Return Status    Page Should Contain Element
-    ...    ${WORKBENCH_SECTION_XP}//td[@data-label="Name"]//*[".${workbench_title}"]/ancestor::tr[1]//td[@data-label="Status"]//span[text()="${WORKBENCH_STATUS_RUNNING}"]
+    ...    ${WORKBENCH_SECTION_XP}//td[@data-label="Name"]//*[.="${workbench_title}"]/ancestor::tr[1]//td[@data-label="Status"]//span[text()="${WORKBENCH_STATUS_RUNNING}"]
     IF    not ${now_ready}
         Log Workbench Start Diagnostics    ${workbench_title}    ${namespace}
         Fail    msg=Timed out after ${timeout} waiting for workbench '${workbench_title}' to become Ready (diagnostics logged; no terminal pod failure detected)
